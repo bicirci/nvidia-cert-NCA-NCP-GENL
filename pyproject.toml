@@ -1,0 +1,48 @@
+[project]
+name = "nvidia-cert-nca-ncp-genl"
+version = "0.1.0"
+description = "Study environment and labs for NVIDIA-Certified Associate & Professional Generative AI LLMs (NCA-GENL / NCP-GENL)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "accelerate>=1.0.0",
+    "datasets>=3.0.0",
+    "faiss-cpu>=1.9.0",
+    "ipykernel>=6.29.0",
+    "ipywidgets>=8.1.0",
+    "jupyterlab>=4.3.0",
+    "langchain>=0.3.0",
+    "langchain-community>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "matplotlib>=3.9.0",
+    "numpy>=2.0.0",
+    "openai>=1.50.0",
+    "pandas>=2.2.0",
+    "peft>=0.13.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.0",
+    "scikit-learn>=1.5.0",
+    "tiktoken>=0.8.0",
+    "tokenizers>=0.20.0",
+    "torch>=2.5.0",
+    "transformers>=4.46.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.7.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

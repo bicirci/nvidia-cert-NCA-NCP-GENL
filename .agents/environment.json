@@ -1,0 +1,3 @@
+{
+  "install": "uv sync --frozen --no-progress && { sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true; } && VENV_PATH=\"export PATH=\\\"$PWD/.venv/bin:\\$PATH\\\"\" && { grep -qxF \"$VENV_PATH\" ~/.bashrc || echo \"$VENV_PATH\" >> ~/.bashrc; }"
+}
