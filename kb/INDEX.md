@@ -12,6 +12,7 @@ tags: [index, ncp-genl, nca-genl, knowledge-base, antigravity]
 # NVIDIA NCP-GENL 备考知识库总索引
 
 > **给 Antigravity 与备考者的统一入口**：本知识库按 NVIDIA 官方 `NCP-GENL` 最新考纲（10 大 Domain，版本 `4281050. SEP25` / `zhCN-4581460`）构建，所有内容均经过来源核验、去重与分级。
+> - **12 章全链路学习课程表（NCA 2 章 + NCP 10 章）**：[`kb/CURRICULUM.md`](CURRICULUM.md)
 > - **Antigravity 检索与溯源规范**：[`kb/ANTIGRAVITY_GUIDE.md`](ANTIGRAVITY_GUIDE.md)
 > - **全部提交资料核验与取舍报告**：[`kb/00-curation/resource-audit.md`](00-curation/resource-audit.md)
 > - **Google Drive 大文件目录（>1MB）**：[NVIDIA-NCP-GENL-Study-Materials](https://drive.google.com/drive/folders/12eoC0jaSqFAtIVWvFnRjmxOO2QDH0Lyc)
