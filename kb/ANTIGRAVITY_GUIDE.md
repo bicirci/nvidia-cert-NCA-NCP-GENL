@@ -10,6 +10,8 @@ tags: [antigravity, rag, retrieval, citation, convention]
 
 # Antigravity 备考资料库检索与问答溯源规范
 
+> **最高准则继承**：本规范完全服从仓库根目录 [`GEMINI.md`](../GEMINI.md) 中确立的**三大最高学习准则（加速度原则 / 增量描述原则 / 热点倒挖原则）**与 6 段式专业教程工作流。
+
 本仓库的 `kb/` 目录面向 **NVIDIA NCP-GENL（兼顾 NCA-GENL 差异）** 备考，并专门针对 **Antigravity** 的代码/文档检索与问答溯源机制设计。
 
 ## 1. 检索优先级（Source of Truth 层级）
