@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 1 章 · 第 1 节：从“大模型刷榜翻车”倒挖 ML 底层基石——范式、特征工程、数据泄露与偏差-方差权衡 · NCP-GENL 备考</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #76b900;
+  --accent-strong: #5a8f00;
+  --accent-soft: rgba(118, 185, 0, 0.12);
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+}
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #8cd600;
+  --accent-strong: #a3e635;
+  --accent-soft: rgba(140, 214, 0, 0.14);
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.topbar-brand { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+.topbar-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+.topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.42rem 0.75rem; border-radius: 0.55rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.container { max-width: 780px; margin: 0 auto; padding: 1.25rem 1rem 3.5rem; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 60; transition: width 0.08s linear; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.9rem; padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  padding: 0.16rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.muted { color: var(--muted); }
+/* Article typography */
+article h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.4rem 0 0.8rem; }
+article h2 { font-size: 1.22rem; margin: 2rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 1.04rem; margin: 1.35rem 0 0.5rem; }
+article p { margin: 0.75rem 0; }
+article ul, article ol { padding-left: 1.35rem; margin: 0.65rem 0; }
+article li { margin: 0.35rem 0; }
+article blockquote {
+  margin: 1rem 0; padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2); border-radius: 0 0.6rem 0.6rem 0;
+  font-size: 0.93rem;
+}
+article blockquote p { margin: 0.35rem 0; }
+article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em; padding: 0.12rem 0.35rem; border-radius: 0.35rem;
+  background: var(--surface-2);
+}
+article pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.95rem 1.05rem; border-radius: 0.7rem; overflow-x: auto;
+  font-size: 0.84rem; line-height: 1.55;
+}
+article pre code { background: transparent; padding: 0; color: inherit; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+article table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+article th, article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+article th { background: var(--surface-2); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; }
+@media (max-width: 600px) {
+  article h1 { font-size: 1.35rem; }
+  .container { padding: 1rem 0.85rem 3rem; }
+}
+</style>
+  
+<script>
+(function() {
+  const saved = localStorage.getItem('ncp-theme');
+  const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && preferDark)) {
+    document.documentElement.classList.add('dark');
+  }
+  window.toggleTheme = function() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ 亮色' : '🌙 暗黑';
+    const bar = document.getElementById('read-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      }, { passive: true });
+    }
+  });
+})();
+</script>
+
+  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '$', right: '$', display: false}
+    ],
+    throwOnError: false
+  });"></script>
+
+</head>
+<body>
+  <div id="read-progress" class="progress-bar"></div>
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html"><span class="topbar-dot"></span>NCP-GENL 移动端学习站</a>
+    <div class="topbar-actions">
+      <a class="btn" href="../index.html">首页</a><a class="btn" href="../glossary.html">术语表</a>
+      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
+    </div>
+  </header>
+  
+        <main class="container">
+          <div style="margin-bottom:0.8rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <span class="pill">Chapter 1 · Section 1.1</span>
+            <span class="muted" style="font-size:0.8rem;">更新于 2026-12-28</span>
+          </div>
+          <article class="card"><h1 id="1-1-ml">第 1 章 · 第 1 节：从“大模型刷榜翻车”倒挖 ML 底层基石</h1>
+<h3 id="-">—— 学习范式、特征工程、数据泄露防线与偏差-方差权衡</h3>
+<blockquote>
+<p><strong>本节坐标与前置核对</strong>
+- <strong>官方考纲</strong>：<a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/kb/01-official-blueprint/nca-genl-study-guide-zh.md" target="_blank" rel="noopener"><code>nca-genl-study-guide-zh.md</code></a>（NCA 核心 ML <code>1.5</code> &amp; 数据分析 <code>2.2</code>）；直接铺垫 NCP-GENL <code>3.1</code>（数据清洗与缩放）与 <code>5.3</code>（正则化与防过拟合）。
+- <strong>术语口径</strong>：严格遵循权威术语表 <a href="../glossary.html"><code>kb/GLOSSARY.md</code></a>。
+- <strong>Preporato 衔接</strong>：对应 Preporato 8 周计划的 <strong>Prerequisites Check（ML Foundations）</strong>——这是后续攻克 Week 3–5 分布式训练、LoRA 过拟合与量化退化的底层加速度基石。</p>
+</blockquote>
+<hr />
+<h2 id="90">一、热点切入与倒挖：为什么“刷榜 90 分”的大模型一上线就翻车？</h2>
+<p>2025–2026 年大模型社区最常引爆讨论的工程现象之一，就是<strong>“榜单高分、实测翻车”</strong>：不少新发布的开源模型在 MMLU、GSM8K 等公开评测集上分数直逼顶级闭源模型，但企业拉回私有业务一跑，准确率断崖式下跌。社区深挖后发现，罪魁祸首往往不是什么神秘的新架构缺陷，而是机器学习领域存在了几十年的三个老问题：
+1. <strong>基准污染（Benchmark Contamination）</strong>：评测集的题目或近似变体不小心混进了训练语料——本质上就是经典机器学习里的 <strong>数据泄露（Data Leakage）</strong>；
+2. <strong>过拟合榜单分布（Overfitting to Benchmarks）</strong>：模型把公开题库的表面模式死记硬背下来，却没有学到可迁移的通用规律——本质上是 <strong>高方差（High Variance）与缺乏有效正则化</strong>；
+3. <strong>线上输入分布漂移与极端长尾</strong>：真实业务输入里充满了未清洗的极端异常值与混乱编码，把原本在干净数据上训练好的数值梯度直接打崩——本质上是 <strong>特征空间未对齐</strong>。</p>
+<p>这就是我们<strong>从热点倒挖通用知识</strong>的意义：今天你为了搞懂“大模型为什么刷榜翻车”而吃透的<strong>数据泄露、特征缩放、偏差-方差权衡与正则化</strong>，不仅是 NCA-GENL 的必考基础，更会在后面第 3 章（NeMo Curator 去重防污染）、第 6 章（LoRA 过拟合与 <code>AdamW weight_decay</code>）和第 9 章（系统化评估）反复出现，成为你后续学习新知识的<strong>加速度引擎</strong>。</p>
+<hr />
+<h2 id="delta-map">二、增量定位（Delta Map）：把本节挂接到你的知识树</h2>
+<p>作为全书第 1 节，我们从你已经无比熟悉的<strong>传统规则编程</strong>出发，建立第一条增量公式：</p>
+<blockquote>
+<p><strong>老知识（复用部分）</strong>：传统软件工程里的确定性函数 $y = f(x)$——由工程师手工编写 <code>if-else</code> 规则，把输入映射成输出。
+<strong>旧方案瓶颈</strong>：面对包含 10 万条带噪声客户记录的风控数据（或数万亿互联网文本 Token），人工根本不可能穷举所有边界规则。
+<strong>核心新变化（本节 Delta）</strong>：
+$$\text{经典 ML 流水线} = \text{传统输入输出函数 } f(x) + \Big[\text{从数据自动学习参数 } \theta + \text{特征空间对齐} + \text{评估隔离防泄露} + \text{正则化防过拟合}\Big]$$</p>
+</blockquote>
+<p>顺着这条增量链条往后看两步，后面整本 NCP-GENL 教材的骨架也会瞬间清晰：
+- <code>LLM 预训练 = 监督学习 + [用无标注文本自身构造伪标签的自监督学习（CLM/MLM）]</code>
+- <code>LLM 对齐（RLHF/GRPO） = SFT 监督微调 + [引入结果奖励信号的强化学习]</code></p>
+<hr />
+<h2 id="risksense">三、前置夯实与因果叙事：RiskSense 信用违约系统的三次排障</h2>
+<p>为了避免散点背概念，第 1 章全部 5 节都围绕同一个贯穿项目展开——假设你接手了金融科技公司的 <strong>RiskSense 信用违约预测系统</strong>（10 万条历史借贷记录，含“年收入”、“历史逾期次数”、“所在省份”、“申诉文本”等特征，目标标签 <code>default ∈ {0, 1}</code>）。我们顺着你把这套系统从 0 调到可信的过程，逐层拆解核心机制。</p>
+<h3 id="31">3.1 监督信号从哪来？——四大学习范式的本质划分</h3>
+<p>在写第一行训练代码之前，必须先厘清<strong>模型靠什么信号知道自己是对还是错</strong>。机器学习的四大范式，并不是四个孤立名词，而是“监督信号来源”的四种递进形态：</p>
+<p>在 RiskSense 中，每条历史借贷记录都有银行记下的明确标签（违约=1、正常=0），模型通过比对预测值与真实标签的误差来更新参数，这就是<strong>监督学习（Supervised Learning）</strong>（离散标签为分类，连续数值为回归）。如果业务方突然拿来 10 万条没有任何违约标签的新注册用户，要求你按行为习惯把他们分成 5 类风险人群，此时没有标准答案 $y$，模型只能依靠样本在特征空间里的距离或密度自行归纳结构，这就是<strong>无监督学习（Unsupervised Learning）</strong>（如 K-Means 聚类、PCA 降维；后续第 3 章 NVIDIA NeMo Curator 的语义去重正是它的延伸）。</p>
+<p>再往前迈一步：面对互联网上数万亿个没有任何人工标签的单词，LLM 怎么学？答案是<strong>自监督学习（Self-Supervised Learning）</strong>——它把“无标注数据本身”切分成输入和伪标签，比如用前 $t$ 个词预测第 $t+1$ 个词（因果语言建模 CLM），或遮住 15% 的词让模型填空（掩码语言建模 MLM）。最后，当我们需要模型在没有唯一标准答案的任务上符合人类偏好或推理正确时，只能靠外部对最终结果的打分（Reward）反向激励策略，这就是<strong>强化学习（Reinforcement Learning）</strong>（后续第 6 章的 RLHF/PPO 与 GRPO）。</p>
+<h3 id="32">3.2 第一个坑：为什么原始特征不能直接喂给梯度下降？</h3>
+<p>回到 RiskSense。你准备用逻辑回归和神经网络跑一个基线，但很快发现训练极难收敛。原因在于原始特征的<strong>数值尺度严重失衡</strong>：“年收入”动辄几十万、上千万，而“历史逾期次数”只在 <code>0~2</code> 之间。在模型计算 $w_1 \cdot \text{年收入} + w_2 \cdot \text{逾期次数}$ 时，年收入列的微小权重变动会彻底碾压逾期次数的贡献，导致损失函数地形变成一条极度狭长的椭圆形峡谷——梯度下降在峡谷两壁来回撞墙震荡，几乎无法顺着谷底前进。因此，<strong>凡是依赖距离计算或梯度更新的模型（线性/逻辑回归、神经网络、SVM、K-Means、PCA），都必须做特征缩放（Feature Scaling）</strong>。（作为对照，决策树、随机森林、XGBoost 只按特征排序找切分阈值，对单调缩放不敏感，因此通常无需缩放。）</p>
+<p>同样致命的还有<strong>类别特征的错误编码</strong>。RiskSense 里有 30 个无序省份，如果用 <code>LabelEncoder</code> 把它们编成 <code>北京=0, 上海=1, ..., 浙江=29</code>，喂进线性模型或神经网络后，乘法 $w \cdot x$ 会强行编造出“浙江比北京大 29 倍”的虚假数学顺序。正确的原则非常朴素：<strong>编码必须忠实于特征的数学语义</strong>——无序类别（Nominal）在类别较少时用 <strong>One-Hot Encoding</strong> 拆成彼此正交的 <code>0/1</code> 维度；当类别数高达数万（如用户 ID 或 LLM 的 50,000 词表）导致 One-Hot 维度爆炸时，则映射为可学习的低维密集向量 <strong>Embedding</strong>；只有天然存在单调顺序的类别（Ordinal，如本科 &lt; 硕士 &lt; 博士），才适合用序数整数编码。</p>
+<h3 id="33-94-68">3.3 第二个坑：线下 94%、线上 68%——数据泄露的隐蔽路径</h3>
+<p>修完缩放与编码后，你的测试集准确率飙到了 94%，但一上线就跌回 68%。排查根因，问题出在<strong>预处理与数据切分的先后顺序颠倒了</strong>。</p>
+<p>任何依赖数据统计量的变换——无论是计算均值 $\mu$ 和标准差 $\sigma$、用中位数填充缺失值，还是统计 TF-IDF 词频或计算 PCA 主成分——一旦在划分训练/测试集<strong>之前</strong>对全量数据执行了 <code>.fit()</code>，测试集的分布信息就已经提前渗透进了训练集。测试集原本的职责是扮演“完全未知的未来客户”，一旦被偷看，线下评估就失去了公信力。这就和开篇热点里大模型把评测集混进训练语料导致“刷榜虚高”完全同构。</p>
+<h3 id="34-985-740-">3.4 第三个坑：训练 98.5%、验证 74.0%——偏差-方差权衡与正则化</h3>
+<p>堵住数据泄露后，你换了一个大容量神经网络，结果训练集 98.5%、验证集仅 74.0%。要从第一性原理看透这个现象，记住模型期望泛化误差的经典三项分解：</p>
+<p>$$\mathbb{E}\big[(y - \hat{f}(x))^2\big] = \underbrace{\text{Bias}^2}_{\text{偏差}^2} + \underbrace{\text{Variance}}_{\text{方差}} + \underbrace{\sigma_\epsilon^2}_{\text{不可约噪声}}$$</p>
+<ul>
+<li><strong>高偏差（High Bias = 欠拟合）</strong>：模型本身太简单或正则化过猛，连训练集的基本规律都没抓住，表现为<strong>训练误差和验证误差同时很高</strong>。解法是增加模型容量、构造有效特征、放松正则化。</li>
+<li><strong>高方差（High Variance = 过拟合）</strong>：模型容量过剩，把训练集里的随机噪声也当成真规律背了下来，表现为<strong>训练误差极低、验证误差高、两者裂口大</strong>。解法是增加高质量数据、增强正则化、降低复杂度或使用早停（Early Stopping）。</li>
+<li><strong>不可约噪声（$\sigma_\epsilon^2$）</strong>：现实世界固有的随机性，任何模型都无法消除。</li>
+</ul>
+<p>模型是如何“死记硬背”训练噪声的？在数学上，它通过把某些权重 $w_i$ 推向极端大的正负数值来强行扭曲拟合曲面。<strong>正则化（Regularization）</strong> 的思路就是在原始损失函数后加一项对权重大小的罚款，迫使模型保持平滑简单：
+- <strong>L2 正则化（Ridge / Weight Decay）</strong>：$L_{\text{total}} = L_{\text{data}} + \lambda \sum_i w_i^2$。因为是平方惩罚，极端大权重会遭到重罚，所有权重被均匀压小；但当 $w \to 0$ 时，惩罚导数 $2\lambda w$ 也趋近于 0，因此 <strong>L2 通常不会把权重精确压到 0</strong>。在现代 LLM 训练中，<code>AdamW</code> 优化器的 <code>weight_decay</code> 本质上就是解耦的 L2 正则化。
+- <strong>L1 正则化（Lasso）</strong>：$L_{\text{total}} = L_{\text{data}} + \lambda \sum_i |w_i|$。只要 $w \neq 0$，惩罚梯度大小恒为常数 $\lambda$。这股永不衰减的推力会把无关噪音特征的权重<strong>一路推到精确等于 0</strong>，从而产生<strong>稀疏权重（Sparsity）</strong>，天然实现<strong>自动特征选择</strong>。
+- <strong>深度学习专属防过拟合手段</strong>：训练期随机丢弃神经元的 <strong>Dropout</strong>（注意：<strong>推理/评估阶段必须关闭</strong>），以及监控验证集 Loss 连续不降即停并回滚最优权重的 <strong>Early Stopping</strong>（直接对应 NCP-GENL Fine-Tuning <code>5.3</code>）。</p>
+<hr />
+<h2 id="worked-example">四、带真实数字的完整走查（Worked Example）</h2>
+<h3 id="15-min-max">走查 1：5 位客户的年收入缩放——亲眼看 Min-Max 怎么崩</h3>
+<p>抽取 RiskSense 中 5 位客户的年收入（单位：万元）：<code>[8, 12, 15, 20, 1000]</code>（第 5 位为高净值极端离群值）。</p>
+<ul>
+<li><strong>错误做法（Min-Max Normalization）</strong>：$x_{\min}=8, x_{\max}=1000$，极差 $992$：</li>
+<li>客户 A (<code>8</code>) $\to \frac{8-8}{992} = \mathbf{0.000}$</li>
+<li>客户 B (<code>12</code>) $\to \frac{12-8}{992} = \mathbf{0.004}$</li>
+<li>客户 C (<code>15</code>) $\to \frac{15-8}{992} = \mathbf{0.007}$</li>
+<li>客户 D (<code>20</code>) $\to \frac{20-8}{992} = \mathbf{0.012}$</li>
+<li>客户 E (<code>1000</code>) $\to \frac{1000-8}{992} = \mathbf{1.000}$
+  <strong>崩坏结果</strong>：前 4 位现实中收入相差 2.5 倍的普通客户，全被一位极端离群值死死挤扁在 <code>[0.000, 0.012]</code> 的缝隙中，区分度几乎归零。</li>
+<li><strong>正确修正</strong>：日常温和离群值首选 <strong>Standardization (Z-score)</strong>；面对收入/金额这类跨越数个数量级的<strong>严重右偏长尾分布</strong>，由于均值（本例被拉到 <code>211</code> 万）仍受极端值拖拽，工业界最佳实践是<strong>先做 <code>log1p</code> 对数变换压平长尾再做 Z-score</strong>，或使用基于<strong>中位数（本例为 <code>15</code>）与四分位距（IQR）的 <code>RobustScaler</code></strong>（同理，此类特征的缺失值也应优先用<strong>中位数</strong>而非均值填充）。</li>
+</ul>
+<h3 id="2-8">走查 2：数据泄露的 8 行代码对照</h3>
+<pre><code class="language-python"># ❌ 错误写法：对全量数据 fit_transform，测试集统计量已泄露进训练集
+X_scaled = StandardScaler().fit_transform(X_all)
+X_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2)
+
+# ✅ 正确写法：先切分，再用 Pipeline 保证只在训练集（及交叉验证每一折内部）fit
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+pipe = make_pipeline(StandardScaler(), LogisticRegression())
+pipe.fit(X_train, y_train)          # 仅在 X_train 上计算均值与方差
+score = pipe.score(X_test, y_test)  # 用训练集参数去 transform X_test
+</code></pre>
+<h3 id="3l2-l1">走查 3：L2 为什么偏爱分散小权重，而 L1 能清零特征？</h3>
+<p>假设两种权重方案对数据的拟合误差完全相同：方案甲把全部押注放在 1 个特征上（$w=[10, 0]$），方案乙均匀分摊在 2 个特征上（$w=[5, 5]$）。
+- 在 <strong>L2 惩罚</strong> $\lambda \sum w_i^2$ 下：方案甲罚款 $100\lambda$，方案乙仅罚款 $50\lambda$ —— <strong>L2 强烈偏爱把权重均匀分散变小，而不是清零</strong>。
+- 在 <strong>L1 惩罚</strong> $\lambda \sum |w_i|$ 下：两者罚款同为 $10\lambda$，且对弱特征施加恒定大小 $\lambda$ 的归零拉扯 —— <strong>L1 会毫不留情地把弱噪音特征压成精确的 <code>0</code></strong>。</p>
+<hr />
+<h2 id="preporato">五、工程边界、Preporato 衔接与考场雷达</h2>
+<ol>
+<li><strong>三条考场秒杀雷达</strong>：
+   - 题干出现<strong>极端离群值 / 严重右偏分布</strong> → 排除 Min-Max，选 <strong>Z-score / <code>log1p</code> + Z-score / <code>RobustScaler</code></strong>；缺失值填充选<strong>中位数</strong>。
+   - 题干出现<strong>无序类别 + 线性/神经网络</strong> → 排除 Label/Ordinal Encoding，低基数选 <strong>One-Hot</strong>，高基数选 <strong>Embedding</strong>。
+   - 题干出现<strong>线下极高、线上骤降</strong> → 第一反应查 <strong>Data Leakage</strong>；出现<strong>训练极高、验证低且要求自动筛掉无用特征</strong> → 锁定 <strong>L1 (Lasso)</strong>，仅需平滑压小权重/LLM 训练选 <strong>L2 (Weight Decay)</strong>。</li>
+<li><strong>本节权威主读材料</strong>：<a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/kb/01-official-blueprint/nca-genl-study-guide-zh.md" target="_blank" rel="noopener"><code>kb/01-official-blueprint/nca-genl-study-guide-zh.md</code></a>（核心 ML <code>1.5</code> 与数据分析 <code>2.2</code>）｜延伸衔接 <a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/kb/02-domains/d03-data-preparation.md" target="_blank" rel="noopener"><code>kb/02-domains/d03-data-preparation.md</code></a>。</li>
+<li><strong>Preporato 联动</strong>：本节夯实 Preporato 8 周计划的 <em>Prerequisites Check</em>；学完第 1 章全部 5 节后，可结合 Preporato 免费 15 题样题做一次纯基线摸底。</li>
+</ol>
+<hr />
+<h2 id="formative-check">六、本节即时检测题（Formative Check · 严格反泄题设计）</h2>
+<blockquote>
+<p><strong>【检测题 1.1】</strong>
+在 RiskSense 信用违约预测项目中，团队有 10 万条记录与 200 个特征（含 120 个弱相关噪音特征），且“借款金额”存在少数高达 2000 万元的极端右偏离群值。为了避免评估虚高、妥善缩放右偏特征并自动将噪音特征权重压至精确为 0，以下哪项流水线设计最合理？</p>
+<ul>
+<li><strong>A.</strong> 先对全量数据做 Min-Max 归一化，再切分训练测试集，并在损失中加入 L1 正则化以筛选特征。</li>
+<li><strong>B.</strong> 先切分训练测试集，再在训练集上做对数变换与标准化，并在损失中加入 L1 正则化以筛选特征。</li>
+<li><strong>C.</strong> 先切分训练测试集，再在训练集上做对数变换与标准化，并在损失中加入 L2 正则化以筛选特征。</li>
+<li><strong>D.</strong> 先对全量数据做对数变换与标准化，再切分训练测试集，并在损失中加入 L2 正则化以筛选特征。</li>
+</ul>
+<p><strong>互动提示</strong>：请直接回复你的选项与 1–2 句话判断理由（答对后我会为你记入第一条 ADR 学习记录 <code>learning-records/0001-*.md</code> 并开启 <strong>第 1 章 · 第 2 节</strong>）。如果本节中有任何机制（例如 <strong>L1 与 L2 的几何约束为何让 L1 撞到坐标轴归零</strong>，或 <strong>数据泄露的完整实验流程</strong>）你想看<strong>完整流程的 3Blue1Brown 交互图解</strong>，随时直接向我提问！</p>
+</blockquote></article>
+          <div style="display:flex;justify-content:space-between;gap:0.75rem;margin-top:2rem;flex-wrap:wrap;"><a class="btn" href="../index.html">← 返回首页</a><a class="btn btn-primary" href="ch01-02-model-validation-metrics.html">下一节 →</a></div>
+        </main>
+        
+</body>
+</html>

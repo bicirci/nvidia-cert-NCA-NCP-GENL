@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 1 章 · 第 2 节：为什么“99% 准确率”的机器人依然会撞毁？——交叉验证与统计评估指标体系 · NCP-GENL 备考</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #76b900;
+  --accent-strong: #5a8f00;
+  --accent-soft: rgba(118, 185, 0, 0.12);
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+}
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #8cd600;
+  --accent-strong: #a3e635;
+  --accent-soft: rgba(140, 214, 0, 0.14);
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.topbar-brand { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+.topbar-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+.topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.42rem 0.75rem; border-radius: 0.55rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.container { max-width: 780px; margin: 0 auto; padding: 1.25rem 1rem 3.5rem; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 60; transition: width 0.08s linear; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.9rem; padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  padding: 0.16rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.muted { color: var(--muted); }
+/* Article typography */
+article h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.4rem 0 0.8rem; }
+article h2 { font-size: 1.22rem; margin: 2rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 1.04rem; margin: 1.35rem 0 0.5rem; }
+article p { margin: 0.75rem 0; }
+article ul, article ol { padding-left: 1.35rem; margin: 0.65rem 0; }
+article li { margin: 0.35rem 0; }
+article blockquote {
+  margin: 1rem 0; padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2); border-radius: 0 0.6rem 0.6rem 0;
+  font-size: 0.93rem;
+}
+article blockquote p { margin: 0.35rem 0; }
+article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em; padding: 0.12rem 0.35rem; border-radius: 0.35rem;
+  background: var(--surface-2);
+}
+article pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.95rem 1.05rem; border-radius: 0.7rem; overflow-x: auto;
+  font-size: 0.84rem; line-height: 1.55;
+}
+article pre code { background: transparent; padding: 0; color: inherit; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+article table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+article th, article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+article th { background: var(--surface-2); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; }
+@media (max-width: 600px) {
+  article h1 { font-size: 1.35rem; }
+  .container { padding: 1rem 0.85rem 3rem; }
+}
+</style>
+  
+<script>
+(function() {
+  const saved = localStorage.getItem('ncp-theme');
+  const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && preferDark)) {
+    document.documentElement.classList.add('dark');
+  }
+  window.toggleTheme = function() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ 亮色' : '🌙 暗黑';
+    const bar = document.getElementById('read-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      }, { passive: true });
+    }
+  });
+})();
+</script>
+
+  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '$', right: '$', display: false}
+    ],
+    throwOnError: false
+  });"></script>
+
+</head>
+<body>
+  <div id="read-progress" class="progress-bar"></div>
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html"><span class="topbar-dot"></span>NCP-GENL 移动端学习站</a>
+    <div class="topbar-actions">
+      <a class="btn" href="../index.html">首页</a><a class="btn" href="../glossary.html">术语表</a>
+      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
+    </div>
+  </header>
+  
+        <main class="container">
+          <div style="margin-bottom:0.8rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <span class="pill">Chapter 1 · Section 1.2</span>
+            <span class="muted" style="font-size:0.8rem;">更新于 2026-12-28</span>
+          </div>
+          <article class="card"><h1 id="1-2-99">第 1 章 · 第 2 节：为什么“99% 准确率”的机器人依然会撞毁？</h1>
+<h3 id="cross-validation">—— 交叉验证（Cross-Validation）与统计评估指标体系</h3>
+<blockquote>
+<p><strong>本节坐标与前置核对</strong>
+- <strong>官方考纲</strong>：<a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/kb/01-official-blueprint/nca-genl-study-guide-zh.md" target="_blank" rel="noopener"><code>nca-genl-study-guide-zh.md</code></a>（核心 ML <code>1.5</code> 模型比较与交叉验证、数据分析 <code>2.2</code> 统计性能指标：损失函数与解释方差比例）；直接铺垫 NCP-GENL <code>3.1</code>（类别不平衡）、<code>5.3</code>（分阶段指标选择）、<code>6.1</code>（评估体系）与 <code>10.5</code>（护栏误报/漏报权衡）。
+- <strong>已验证前置</strong>：<a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/learning-records/0001-ml-preprocessing-regularization.md" target="_blank" rel="noopener"><code>LR-0001</code></a>（已掌握特征缩放、数据泄露防线与偏差-方差权衡）。
+- <strong>术语口径</strong>：严格同步至权威术语表 <a href="../glossary.html"><code>kb/GLOSSARY.md</code></a>，所有关键考试术语均提供中英双语标注。
+- <strong>Preporato 衔接</strong>：对应 Preporato 8 周计划的 <strong>Prerequisites Check</strong>，并为 Week 7（Evaluation &amp; Responsible AI）中的 F1 / ROUGE / 护栏误拦率建立底层数学直觉。</p>
+</blockquote>
+<hr />
+<h2 id="demo-99">一、热点切入与倒挖：具身机器人 Demo 99% 成功，为什么进真实产线就翻车？</h2>
+<p>2025–2026 年，<strong>具身智能（Embodied AI）</strong> 成为 AI 圈最火热的前沿赛道——从人形机器人进厂拧螺丝，到 NVIDIA Isaac GR00T 与<strong>视觉-语言-动作模型（Vision-Language-Action, VLA）</strong>的快速演进，越来越多团队开始把感知与决策模型部署到真实机械臂上。但一线机器人工程师最头疼的工程现象之一就是：<strong>离线测试集上报告“98%–99% 准确率（Accuracy）”的碰撞安全模型，一进真实产线就漏检危险碰撞；或者换一批真机测试轨迹，模型得分上下剧烈波动 8% 以上，根本分不清哪版模型真的更强。</strong></p>
+<p>把这层具身智能的热点现象往底层倒挖，你会看到两个横跨所有 AI 系统的常青通用难题：
+1. <strong>数据稀缺下的评估高方差</strong>：真机遥操作（Teleoperation）采集一条抓取轨迹成本极高，团队往往只有几千条样本。只做一次固定的训练/验证切分，评估结果极易受“运气”左右；
+2. <strong>指标与业务代价错配</strong>：产线里 98% 的时间都是正常无碰撞的安全帧，只有 2% 是危险碰撞。在极度<strong>类别不平衡（Class Imbalance）</strong>的数据上，单纯看<strong>准确率（Accuracy）</strong>甚至不如“闭眼永远猜安全”的傻瓜模型！</p>
+<p>今天彻底吃透<strong>交叉验证（Cross-Validation）</strong>与<strong>分类/回归统计指标</strong>，不仅能直接拿下 NCA-GENL 核心考分，更会让你在后面第 9 章学大模型评估（ROUGE/METEOR 的 F1 本质）和第 12 章调 <strong>NeMo Guardrails</strong>（越狱拦截率 vs. 正常用户误拦率）时实现“秒懂”的加速度。</p>
+<hr />
+<h2 id="delta-map">二、增量定位（Delta Map）：把本节挂接到你的知识树</h2>
+<ul>
+<li><strong>老知识（复用 1.1 / <code>LR-0001</code>）</strong>：在 1.1 中，我们已经学会了“先切分训练/测试集，再在训练集上拟合缩放器防<strong>数据泄露（Data Leakage）</strong>”，并用训练误差 vs. 验证误差诊断<strong>欠拟合（Underfitting / High Bias）</strong>与<strong>过拟合（Overfitting / High Variance）</strong>。</li>
+<li><strong>旧方案瓶颈</strong>：
+  1. 一次性的单次切分（例如固定切 80/20）在具身小样本场景下既浪费了 20% 昂贵的真机训练数据，又让验证分数带有很强的随机波动；
+  2. 1.1 中我们只笼统谈了“误差与准确率”，没有建立区分<strong>分类漏报/误报代价</strong>和<strong>回归极端过冲代价</strong>的精确度量工具。</li>
+<li><strong>核心新变化（本节 Delta）</strong>：
+  $$\text{可信模型评估体系} = \text{1.1 的基础隔离切分} + \Big[\text{K 折 / 分层交叉验证（稳定评估小样本）} + \text{任务对齐的统计指标（分类 PR/F1/AUC 与回归 MSE/MAE/R}^2\text{）}\Big]$$</li>
+</ul>
+<hr />
+<h2 id="_1">三、前置夯实与因果叙事：具身机械臂抓取与碰撞预警系统的评估改造</h2>
+<p>从本节起，我们建立一条贯穿全书的具身智能主线——假设你在为一台工业<strong>具身抓取机械臂（Embodied Manipulation Robot）</strong>搭建 AI 感知与控制模块，当前要同时评估两个核心子模型：
+- <strong>子任务 A（二分类任务, Binary Classification）</strong>：根据视觉与腕部力矩传感器特征，预测下一秒机械臂是否会撞到障碍物或损坏工件（<code>collision ∈ {0: 安全, 1: 碰撞险情}</code>）。在 2,000 条真实采集轨迹中，98% 是安全帧（<strong>负类, Negative</strong>），只有 2% 是真实碰撞险情（<strong>正类, Positive</strong>）。
+- <strong>子任务 B（回归任务, Regression）</strong>：预测机械臂夹爪抓取易碎工件所需的<strong>目标夹持力（单位：牛顿 N）</strong>，输出是一个连续实数。</p>
+<p>下面我们逐一解决评估这两个子模型时遇到的三大难题。</p>
+<h3 id="31-cross-validation">3.1 小样本评估为何摇摆不定？——三集合分工与交叉验证（Cross-Validation）</h3>
+<p>先厘清一个前置工程概念：<strong>参数（Parameters）</strong> 与 <strong>超参数（Hyperparameters）</strong>。参数是模型在训练中自己学出来的权重 $w$；而超参数是训练开始前由工程师人为设定的控制旋钮（例如 1.1 中的正则化强度 $\lambda$、学习率、神经网络层数）。</p>
+<p>为了选出最好的超参数，同时保证最终上线成绩不造假，工业界把数据严格分为三块：
+1. <strong>训练集（Training Set）</strong>：用来拟合模型参数 $w$；
+2. <strong>验证集（Validation Set）</strong>：用来比较不同模型与调优超参数；
+3. <strong>测试集（Test Set）</strong>：全程锁进保险箱，只在所有模型与超参数定型后<strong>唯一一次</strong>用来报告最终泛化成绩——防止我们反复根据测试集调参而对测试集产生“间接过拟合”。</p>
+<p>但回到我们的具身机械臂：去掉锁死的测试集后，手里只剩 1,600 条昂贵的真机轨迹。如果再用最简单的<strong>留出法（Hold-out Validation）</strong>——一次性随机切出 80% 训练、20% 验证——验证集才 320 条，其中碰撞险情（2%）可能只有五六条！换一个随机切分种子，多漏判 1 条碰撞就能让分数大跌十几个百分点。</p>
+<p>为了解决“小样本切分运气太重”，统计学引入了 <strong>K 折交叉验证（K-Fold Cross-Validation）</strong>：</p>
+<blockquote>
+<p><code>K 折交叉验证 = 单次留出法 + [把训练数据均分为 K 份，轮流让每 1 份当验证集、其余 K-1 份当训练集，最后汇总 K 轮验证分数的均值与标准差]</code></p>
+</blockquote>
+<p>常见取 $K=5$ 或 $K=10$。这样每一条昂贵的真机样本都既参与过训练，也充当过一次验证，评估结果的方差大幅降低；你不仅能看到平均分（如 <code>84.2%</code>），还能看到跨折标准差（如 <code>± 1.1%</code>），一眼判断模型是否稳定。</p>
+<p>但针对子任务 A（仅 2% 碰撞险情），普通随机 K-Fold 仍有隐患：万一随机抽签把 2% 的碰撞帧全塞进了前 4 折，导致第 5 折验证集里一条碰撞样本都没有，这一折的评估就直接失效了。于是再做一次增量升级，得到 <strong>分层 K 折交叉验证（Stratified K-Fold Cross-Validation）</strong>：</p>
+<blockquote>
+<p><code>分层 K 折交叉验证 = K 折交叉验证 + [按类别标签分层抽样，强制每一折的正负类比例都与原始数据集严格一致]</code></p>
+<p><strong>衔接 1.1 的数据泄露红线</strong>：在跑 K-Fold 时，<strong>绝不能在切折之前对全量数据做特征缩放</strong>！每一折必须只在当轮的 $K-1$ 份训练数据上 <code>.fit()</code> 缩放器（如 <code>RobustScaler</code>），再用学到的中位数与四分位距去 <code>.transform()</code> 当轮的 1 份验证数据。工程上用 <code>scikit-learn</code> 的 <code>Pipeline</code> 封装后，交叉验证会自动在每一折内部严格隔离。</p>
+</blockquote>
+<h3 id="32-precision-recallf1-roc-auc">3.2 分类任务的四把尺子：混淆矩阵、Precision / Recall、F1 与 ROC-AUC</h3>
+<p>现在来看为什么<strong>准确率（Accuracy）</strong>在 98:2 的碰撞预警里彻底失灵。为了把分类错误拆解到像素级，必须先看清<strong>混淆矩阵（Confusion Matrix）</strong>——一张记录“模型预测 vs. 真实情况”的 2×2 账本：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;">预测：碰撞险情（Positive = 1）</th>
+<th style="text-align: left;">预测：正常安全（Negative = 0）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>真实：碰撞险情（Actual = 1）</strong></td>
+<td style="text-align: left;"><strong>真正例（True Positive, TP）</strong>：成功提前刹停避险</td>
+<td style="text-align: left;"><strong>假负例（False Negative, FN）</strong>：<strong>漏报！机械臂直接撞毁</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>真实：正常安全（Actual = 0）</strong></td>
+<td style="text-align: left;"><strong>假正例（False Positive, FP）</strong>：<strong>误报！虚惊一场白停机</strong></td>
+<td style="text-align: left;"><strong>真负例（True Negative, TN）</strong>：正常抓取放行</td>
+</tr>
+</tbody>
+</table></div>
+<p>所有核心分类指标，都是从这四个格子生长出来的：</p>
+<ol>
+<li><strong>准确率（Accuracy）</strong>：$\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}$。它把所有正确预测打包除以总数，在正负样本接近 50:50 时直观好用，但在<strong>类别不平衡（Class Imbalance）</strong>时会严重掩盖少数类的崩溃。</li>
+<li><strong>精确率（Precision）</strong>：
+   $$\text{Precision} = \frac{TP}{TP + FP}$$
+   直觉问句：<strong>“凡是模型拉响碰撞警报的时刻里，真正发生险情的占多少？”</strong> 它专门惩罚<strong>误报（FP）</strong>。如果你的产线急停一次损失极大（或垃圾邮件拦截把重要合同误杀进垃圾箱），就必须盯紧 Precision。</li>
+<li><strong>召回率（Recall，又称灵敏度 Sensitivity 或真正例率 TPR）</strong>：
+   $$\text{Recall} = \frac{TP}{TP + FN}$$
+   直觉问句：<strong>“所有真实发生的碰撞险情里，模型到底抓住了多少？”</strong> 它专门惩罚<strong>漏报（FN）</strong>。在机器人防碰撞、医疗癌症筛查、金融欺诈拦截以及大模型安全护栏拦截有害内容时，漏报代价远高于误报，必须优先保高 Recall。</li>
+<li><strong>决策阈值（Decision Threshold）与 Precision–Recall 权衡（Tradeoff）</strong>：
+   分类模型通常先输出一个碰撞概率 $p \in [0, 1]$，再跟阈值 $\tau$（默认 <code>0.5</code>）比大小。如果你为了防撞把阈值调低到 <code>0.2</code>（只要有 20% 怀疑就急停），漏报 FN 会骤降（<strong>Recall 上升</strong>），但虚惊误报 FP 会变多（<strong>Precision 下降</strong>）；反之把阈值拉高到 <code>0.9</code>，报警极准（Precision 升），却会放跑大量真碰撞（Recall 暴跌）。</li>
+<li><strong>F1 分数（F1-Score）——为什么是调和平均数而非算术平均数？</strong>：
+   $$\text{F1} = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
+   要综合衡量 Precision 和 Recall，为什么不直接取算术平均 $\frac{P + R}{2}$？假设一个畸形模型 Precision = <code>1.0</code>、Recall = <code>0.02</code>（几乎全漏报），算术平均居然能给到 <code>0.51</code>，极具迷惑性；而<strong>调和平均数（Harmonic Mean）</strong>天生向<strong>更小的那个短板指标</strong>剧烈倾斜，算出来只有 $\frac{2 \times 1.0 \times 0.02}{1.02} \approx \mathbf{0.039}$，立刻暴露模型不可用！<strong>只有当 Precision 和 Recall 双高时，F1 才会高。</strong>（注：第 9 章学大模型摘要评估指标 <strong>ROUGE</strong> 和 <strong>METEOR</strong> 时，你会再次看到 F1 的直接应用。）</li>
+<li><strong>ROC-AUC 与 PR-AUC（跨所有阈值的全局排序能力）</strong>：
+   Precision、Recall、F1 都是在<strong>某一个固定阈值 $\tau$</strong> 下算出来的。如果想评估模型在<strong>遍历所有可能阈值（从 0 到 1）</strong>时的整体区分能力，就画一条 <strong>ROC 曲线（Receiver Operating Characteristic Curve）</strong>：
+   - 横轴为<strong>假正例率（False Positive Rate, FPR）</strong> $= \frac{FP}{FP + TN}$（所有安全帧中被误报的比例，越小越好）；
+   - 纵轴为<strong>真正例率（True Positive Rate, TPR）</strong> $= \text{Recall} = \frac{TP}{TP + FN}$（越大越好）。
+   曲线下方的面积就是 <strong>ROC-AUC（Area Under the ROC Curve）</strong>：<code>0.5</code> 等同于闭眼抛硬币，<code>1.0</code> 代表完美把所有正例排在所有负例前面。
+   <strong>工程关键边界</strong>：当类别极度不平衡（如正类不到 1%）、$TN$ 基数庞大到数万条时，哪怕误报 $FP$ 翻倍，分母 $FP+TN$ 依然巨大导致 FPR 变化微乎其微，<strong>ROC-AUC 会显得过于乐观</strong>。此时必须改看以 Recall 为横轴、Precision 为纵轴的 <strong>PR-AUC（Precision-Recall AUC）</strong>，它不依赖庞大的 $TN$，能诚实暴露少数类的误报问题。</li>
+</ol>
+<h3 id="33-msermsemae-mathblock26">3.3 回归任务的四把尺子：MSE、RMSE、MAE 与解释方差比例（$R^2$）</h3>
+<p>现在切到子任务 B：预测机械臂抓取易碎工件所需的连续夹持力（单位：牛顿 N）。真实值为 $y_i$，模型预测值为 $\hat{y}_i$，样本平均真实值为 $\bar{y}$。我们有四把最核心的回归尺子：</p>
+<ol>
+<li><strong>均方误差（Mean Squared Error, MSE）</strong>：
+   $$\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2$$
+   因为对误差取了平方，<strong>MSE 对大误差（如一次严重捏碎工件的力控过冲）施加二次方级别的严厉惩罚</strong>，同时函数光滑处处可导，非常适合做神经网络的<strong>损失函数（Loss Function）</strong>。缺点是单位变成了 $\text{N}^2$，不够直观。</li>
+<li><strong>均方根误差（Root Mean Squared Error, RMSE）</strong>：
+   $$\text{RMSE} = \sqrt{\text{MSE}}$$
+   开个根号，<strong>保留了 MSE 重罚大误差的特性，同时把量纲拉回原始物理单位（牛顿 N）</strong>，方便工程师直接判断“平均误差有没有超过机械臂硬件容差”。</li>
+<li><strong>平均绝对误差（Mean Absolute Error, MAE）</strong>：
+   $$\text{MAE} = \frac{1}{n}\sum_{i=1}^{n}|y_i - \hat{y}_i|$$
+   对所有误差按线性一视同仁，因此<strong>对偶发的传感器噪声毛刺（离群值 Outliers）更稳健（Robust）</strong>——这和 1.1 里 L1 对大权重线性惩罚、L2 对大权重平方惩罚的数学结构完全同构！</li>
+<li><strong>决定系数 / 解释方差比例（Coefficient of Determination / Explained Variance, $R^2$）</strong>（NCA 考纲 <code>2.2</code> 明确点名！）：
+   $$R^2 = 1 - \frac{\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2} = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$$
+   分子 $SS_{\text{res}}$ 是<strong>残差平方和（Residual Sum of Squares）</strong>，代表我们模型的总平方误差；分母 $SS_{\text{tot}}$ 是<strong>总平方和（Total Sum of Squares）</strong>，代表一个“什么都不学、永远闭眼输出平均值 $\bar{y}$”的基准模型会犯的总误差。因此 $R^2$ 的物理直觉极其清晰——<strong>它衡量我们的模型比“闭眼猜均值”多解释了百分之多少的数据波动</strong>：
+   - $R^2 = 1.0$：模型完美贴合全部真实点；
+   - $R^2 = 0.0$：模型跟“闭眼猜均值”一样毫无价值；
+   - $R^2 &lt; 0$（注意！在验证/测试集上 $R^2$ 完全可以是<strong>负数</strong>）：说明模型比闭眼猜平均值还离谱！</li>
+</ol>
+<hr />
+<h2 id="worked-example">四、带真实数字的完整走查（Worked Example）</h2>
+<h3 id="1-1000-98">走查 1（分类）：具身机械臂 1,000 帧碰撞预警——揭穿 98% 准确率的假象</h3>
+<p>测试集共 <code>1,000</code> 帧：其中 <code>980</code> 帧安全（<code>0</code>），<code>20</code> 帧真实碰撞（<code>1</code>）。</p>
+<ul>
+<li><strong>“偷懒模型”（永远预测 0，从不报警）</strong>：</li>
+<li>$TP=0, FP=0, TN=980, FN=20$</li>
+<li>$\text{Accuracy} = \frac{0+980}{1000} = \mathbf{98.0\%}$（账面极漂亮！）</li>
+<li>$\text{Recall} = \frac{0}{0+20} = \mathbf{0.0\%}$，$\text{F1} = \mathbf{0.0}$ → <strong>结果：真实碰撞 20 次，机械臂一次都没停，全部撞毁！</strong></li>
+<li><strong>优化后的安全预警模型（合理调低阈值）</strong>：</li>
+<li>$TP=18, FP=6, TN=974, FN=2$</li>
+<li>$\text{Accuracy} = \frac{18+974}{1000} = \mathbf{99.2\%}$</li>
+<li>$\text{Precision} = \frac{18}{18+6} = \mathbf{75.0\%}$（每拉响 4 次警报，3 次是真险情、1 次虚惊）</li>
+<li>$\text{Recall} = \frac{18}{18+2} = \mathbf{90.0\%}$（20 次真实碰撞拦住了 18 次）</li>
+<li>$\text{F1} = \frac{2 \times 0.75 \times 0.90}{0.75 + 0.90} = \frac{1.35}{1.65} \approx \mathbf{81.8\%}$</li>
+</ul>
+<h3 id="24-n-mae">走查 2（回归）：夹爪夹持力预测（4 帧，单位 N）——为什么 MAE 相同但安全天差地别？</h3>
+<p>假设 4 帧真实所需夹持力为 $y = [10, 12, 14, 16]$，均值 $\bar{y} = 13$，则总平方和 $SS_{\text{tot}} = (-3)^2 + (-1)^2 + 1^2 + 3^2 = \mathbf{20}$。</p>
+<ul>
+<li><strong>模型甲（误差平稳，每帧只差 ±1 N）</strong>：预测 $\hat{y} = [11, 11, 15, 15]$，误差为 $[-1, 1, -1, 1]$：</li>
+<li>$\text{MAE} = \frac{1+1+1+1}{4} = \mathbf{1.0\text{ N}}$</li>
+<li>$\text{MSE} = \frac{1+1+1+1}{4} = \mathbf{1.0}$，$\text{RMSE} = \mathbf{1.0\text{ N}}$</li>
+<li>$R^2 = 1 - \frac{4}{20} = \mathbf{0.80}$（解释了 80% 的力变化方差）</li>
+<li><strong>模型乙（3 帧完美，但第 4 帧过冲 4 N 捏碎工件）</strong>：预测 $\hat{y} = [10, 12, 14, 20]$，误差为 $[0, 0, 0, -4]$：</li>
+<li>$\text{MAE} = \frac{0+0+0+4}{4} = \mathbf{1.0\text{ N}}$（<strong>MAE 居然和模型甲一模一样！</strong>）</li>
+<li>$\text{MSE} = \frac{0+0+0+16}{4} = \mathbf{4.0}$，$\text{RMSE} = \mathbf{2.0\text{ N}}$（RMSE 翻倍告警！）</li>
+<li>$R^2 = 1 - \frac{16}{20} = \mathbf{0.20}$（解释力暴跌至 20%！）</li>
+</ul>
+<p><strong>一眼看透</strong>：如果业务极度厌恶偶发大过冲（如夹爪捏碎玻璃件），必须以 <strong>MSE / RMSE</strong> 为主标尺；如果数据里混着无法清洗的传感器随机坏点、不希望模型被坏点带偏，则更看重 <strong>MAE</strong>。</p>
+<h3 id="3-k-pipeline">走查 3（代码）：分层 K 折 + Pipeline 防数据泄露标准写法</h3>
+<pre><code class="language-python">from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import RobustScaler
+from sklearn.linear_model import LogisticRegression
+
+# 每一折严格保持 98:2 类别比例，且 RobustScaler 仅在每一折的训练集内部 fit
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+pipe = make_pipeline(RobustScaler(), LogisticRegression(class_weight=&quot;balanced&quot;))
+
+# 直接用 Recall 或 F1 评估，而不是 accuracy
+f1_scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring=&quot;f1&quot;)
+print(f&quot;5-Fold F1: {f1_scores.mean():.3f} ± {f1_scores.std():.3f}&quot;)
+</code></pre>
+<hr />
+<h2 id="preporato">五、工程边界、Preporato 衔接与考场雷达</h2>
+<ol>
+<li><strong>四条考场高频判断雷达</strong>：
+   - 看到 <strong>小样本 + 类别不平衡分类</strong> → 交叉验证锁定 <strong>Stratified K-Fold</strong>（并绑定 <code>Pipeline</code> 防数据泄露），指标果断排除单纯 Accuracy，选 <strong>Precision / Recall / F1 / PR-AUC</strong>。
+   - 看到 <strong>漏报代价极高</strong>（安全防撞、癌症筛查、LLM 安全护栏拦截越狱）→ 优先保 <strong>Recall</strong>；看到 <strong>误报代价极高</strong>（自动封号、误杀关键告警）→ 优先保 <strong>Precision</strong>；两者并重看 <strong>F1</strong>。
+   - 看到 <strong>回归模型评估</strong> → 重罚大误差用 <strong>MSE / RMSE</strong>，对离群噪点稳健用 <strong>MAE</strong>，衡量相对均值基线的方差解释比例用 <strong>$R^2$</strong>（记住测试集上 $R^2$ 可能为负）。
+   - 看到 <strong>用测试集反复调超参数</strong> → 属于隐性数据泄露！调超参只能用<strong>验证集 / K-Fold</strong>，测试集全程锁定至最后评估一次。</li>
+<li><strong>本节权威主读与延伸衔接</strong>：<a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/kb/01-official-blueprint/nca-genl-study-guide-zh.md" target="_blank" rel="noopener"><code>kb/01-official-blueprint/nca-genl-study-guide-zh.md</code></a>（核心 ML <code>1.5</code>、数据分析 <code>2.2</code>）｜后续将在 <a href="https://github.com/bicirci/nvidia-cert-NCA-NCP-GENL/blob/main/kb/02-domains/d06-evaluation.md" target="_blank" rel="noopener"><code>kb/02-domains/d06-evaluation.md</code></a> 升级到 LLM 的 BLEU / ROUGE / Ragas 评测。</li>
+<li><strong>Preporato 联动</strong>：本节内容对应 Preporato 8 周计划的 <em>Prerequisites Check</em>，同时是 Week 7（Evaluation &amp; Responsible AI）所有分类/安全评测指标的数学地基。</li>
+</ol>
+<hr />
+<h2 id="formative-check">六、本节即时检测题（Formative Check · 严格反泄题等长设计）</h2>
+<blockquote>
+<p><strong>【检测题 1.2】</strong>
+某具身仓库分拣机械臂正在训练视觉碰撞预警二分类模型。团队仅收集到 2,000 条真机轨迹样本，其中 97% 为正常抓取，仅 3% 为危险碰撞；业务要求绝对不能漏报碰撞（漏报会导致机械臂损坏），且需要用这份小样本数据可靠地比较不同超参数组合的泛化表现。以下哪项验证与评估方案最合理？</p>
+<ul>
+<li><strong>A.</strong> 采用单次留出法划分验证集，并以整体准确率作为主要指标，优先筛选最高准确率模型。</li>
+<li><strong>B.</strong> 采用普通随机 K 折交叉验证，并以精确率作为核心指标，调高阈值以尽量减少误报次数。</li>
+<li><strong>C.</strong> 采用分层 K 折交叉验证，结合流水线隔离预处理，并以召回率与 F1 分数作为核心指标。</li>
+<li><strong>D.</strong> 采用分层 K 折交叉验证，先对全量数据完成缩放，并以均方误差和决定系数作为核心指标。</li>
+</ul>
+<p><strong>互动提示</strong>：请直接回复你的选项与 1–2 句话判断理由（过关后记入 <code>learning-records/0002-*.md</code> 并进入 <strong>第 1 章 · 第 3 节：神经网络与深度学习核心机制</strong>）。如果本节中任何流程（如 <strong>移动决策阈值时混淆矩阵、PR 曲线与 ROC 曲线如何联动变化</strong>）你想看<strong>完整流程的 3Blue1Brown 交互图解</strong>，随时直接告诉我！</p>
+</blockquote></article>
+          <div style="display:flex;justify-content:space-between;gap:0.75rem;margin-top:2rem;flex-wrap:wrap;"><a class="btn" href="ch01-01-ml-foundations.html">← 上一节</a><a class="btn btn-primary" href="../slides/ch01-02.html">📊 打开本节总结 PPT</a><a class="btn" href="../flashcards/ch01-02.html">🃏 本节翻页闪卡</a></div>
+        </main>
+        
+</body>
+</html>

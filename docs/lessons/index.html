@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3B1B 交互图解库 · NCP-GENL 备考</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #76b900;
+  --accent-strong: #5a8f00;
+  --accent-soft: rgba(118, 185, 0, 0.12);
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+}
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #8cd600;
+  --accent-strong: #a3e635;
+  --accent-soft: rgba(140, 214, 0, 0.14);
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.topbar-brand { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+.topbar-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+.topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.42rem 0.75rem; border-radius: 0.55rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.container { max-width: 780px; margin: 0 auto; padding: 1.25rem 1rem 3.5rem; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 60; transition: width 0.08s linear; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.9rem; padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  padding: 0.16rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.muted { color: var(--muted); }
+/* Article typography */
+article h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.4rem 0 0.8rem; }
+article h2 { font-size: 1.22rem; margin: 2rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 1.04rem; margin: 1.35rem 0 0.5rem; }
+article p { margin: 0.75rem 0; }
+article ul, article ol { padding-left: 1.35rem; margin: 0.65rem 0; }
+article li { margin: 0.35rem 0; }
+article blockquote {
+  margin: 1rem 0; padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2); border-radius: 0 0.6rem 0.6rem 0;
+  font-size: 0.93rem;
+}
+article blockquote p { margin: 0.35rem 0; }
+article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em; padding: 0.12rem 0.35rem; border-radius: 0.35rem;
+  background: var(--surface-2);
+}
+article pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.95rem 1.05rem; border-radius: 0.7rem; overflow-x: auto;
+  font-size: 0.84rem; line-height: 1.55;
+}
+article pre code { background: transparent; padding: 0; color: inherit; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+article table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+article th, article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+article th { background: var(--surface-2); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; }
+@media (max-width: 600px) {
+  article h1 { font-size: 1.35rem; }
+  .container { padding: 1rem 0.85rem 3rem; }
+}
+</style>
+  
+<script>
+(function() {
+  const saved = localStorage.getItem('ncp-theme');
+  const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && preferDark)) {
+    document.documentElement.classList.add('dark');
+  }
+  window.toggleTheme = function() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ 亮色' : '🌙 暗黑';
+    const bar = document.getElementById('read-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      }, { passive: true });
+    }
+  });
+})();
+</script>
+
+  
+</head>
+<body>
+  <div id="read-progress" class="progress-bar"></div>
+  <header class="topbar">
+    <a class="topbar-brand" href="../index.html"><span class="topbar-dot"></span>NCP-GENL 移动端学习站</a>
+    <div class="topbar-actions">
+      <a class="btn" href="../index.html">首页</a>
+      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
+    </div>
+  </header>
+  
+    <main class="container">
+      <span class="pill">3Blue1Brown 全流程交互图解库</span>
+      <h1 style="font-size:1.45rem;margin:0.6rem 0 1rem;">按需交互式视觉实验台</h1>
+      <div class="grid">
+        <div class="card">
+          <h3 style="margin-top:0;">按需生成机制已就绪</h3>
+          <p class="muted" style="margin-bottom:0;">
+            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程（如「滑动阈值看混淆矩阵/ROC/PR 联动」或「8 卡 GPU 的 TP/PP/FSDP 通信动画」）时，通过 Web Gemini 发送 <code>[NCP-CMD]</code>（<code>type: visual_lab</code>）或在对话中直接提出，Antigravity 将生成<strong>完整因果流程的 3Blue1Brown 风格交互图解</strong>并自动发布到此页面。
+          </p>
+        </div>
+        </div>
+    </main>
+    
+</body>
+</html>

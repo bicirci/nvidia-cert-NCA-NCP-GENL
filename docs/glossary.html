@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>权威双语术语表 · NCP-GENL 备考</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #76b900;
+  --accent-strong: #5a8f00;
+  --accent-soft: rgba(118, 185, 0, 0.12);
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+}
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #8cd600;
+  --accent-strong: #a3e635;
+  --accent-soft: rgba(140, 214, 0, 0.14);
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.topbar-brand { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+.topbar-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+.topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.42rem 0.75rem; border-radius: 0.55rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.container { max-width: 780px; margin: 0 auto; padding: 1.25rem 1rem 3.5rem; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 60; transition: width 0.08s linear; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.9rem; padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  padding: 0.16rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.muted { color: var(--muted); }
+/* Article typography */
+article h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.4rem 0 0.8rem; }
+article h2 { font-size: 1.22rem; margin: 2rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 1.04rem; margin: 1.35rem 0 0.5rem; }
+article p { margin: 0.75rem 0; }
+article ul, article ol { padding-left: 1.35rem; margin: 0.65rem 0; }
+article li { margin: 0.35rem 0; }
+article blockquote {
+  margin: 1rem 0; padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2); border-radius: 0 0.6rem 0.6rem 0;
+  font-size: 0.93rem;
+}
+article blockquote p { margin: 0.35rem 0; }
+article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em; padding: 0.12rem 0.35rem; border-radius: 0.35rem;
+  background: var(--surface-2);
+}
+article pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.95rem 1.05rem; border-radius: 0.7rem; overflow-x: auto;
+  font-size: 0.84rem; line-height: 1.55;
+}
+article pre code { background: transparent; padding: 0; color: inherit; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+article table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+article th, article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+article th { background: var(--surface-2); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; }
+@media (max-width: 600px) {
+  article h1 { font-size: 1.35rem; }
+  .container { padding: 1rem 0.85rem 3rem; }
+}
+</style>
+  
+<script>
+(function() {
+  const saved = localStorage.getItem('ncp-theme');
+  const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && preferDark)) {
+    document.documentElement.classList.add('dark');
+  }
+  window.toggleTheme = function() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ 亮色' : '🌙 暗黑';
+    const bar = document.getElementById('read-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      }, { passive: true });
+    }
+  });
+})();
+</script>
+
+  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '$', right: '$', display: false}
+    ],
+    throwOnError: false
+  });"></script>
+
+</head>
+<body>
+  <div id="read-progress" class="progress-bar"></div>
+  <header class="topbar">
+    <a class="topbar-brand" href="index.html"><span class="topbar-dot"></span>NCP-GENL 移动端学习站</a>
+    <div class="topbar-actions">
+      <a class="btn" href="index.html">首页</a>
+      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
+    </div>
+  </header>
+  
+    <main class="container">
+      <div class="card" style="margin-bottom:1rem;">
+        <input id="g-search" type="search" placeholder="搜索中英文术语（如 Stratified, RobustScaler, F1, R²）..."
+          style="width:100%;padding:0.6rem 0.8rem;border-radius:0.55rem;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.92rem;" />
+      </div>
+      <article id="g-body" class="card"><h1 id="ncancp-genl-canonical-glossary">NCA/NCP-GENL 权威术语表（Canonical Glossary）</h1>
+<blockquote>
+<p><strong>规则（源自 <code>/teach</code> 技能）</strong>：术语一旦收录进本表，所有后续 Tutorial、图解与测验<strong>必须严格保持同一中英文定义与口径</strong>，随章节推进持续增补。</p>
+</blockquote>
+<h2 id="1">第 1 章（已引入术语）</h2>
+<ul>
+<li><strong>Supervised / Unsupervised / Self-Supervised / Reinforcement Learning（监督/无监督/自监督/强化学习）</strong>：按监督信号来源划分的四大学习范式；LLM 预训练属于<strong>自监督学习</strong>（CLM/MLM），SFT 属于监督学习，RLHF/GRPO 属于强化学习。</li>
+<li><strong>Standardization / Z-score（标准化）</strong>：$x&#x27; = \frac{x - \mu}{\sigma}$，用均值 $\mu$ 和标准差 $\sigma$ 把特征转为均值 0、标准差 1 的分布，不设硬上下界，对温和离群值较稳健。</li>
+<li><strong>Normalization / Min-Max Scaling（归一化）</strong>：$x&#x27; = \frac{x - x_{\min}}{x_{\max} - x_{\min}} \in [0, 1]$，线性压缩到固定区间，对极端离群值（Outliers）极度敏感。</li>
+<li><strong>Log Transformation (<code>log1p</code>, 对数变换)</strong>：$x&#x27; = \ln(1 + x)$（加 1 是为了避免 $x=0$ 时 $\ln(0)$ 无定义），能把跨越多个数量级的<strong>右偏长尾分布（Right-Skewed Distribution）</strong>压缩成近似正态分布，常与 Z-score 联用。</li>
+<li><strong>RobustScaler（稳健缩放） &amp; IQR（四分位距, Interquartile Range）</strong>：$x&#x27; = \frac{x - \text{Median}}{\text{IQR}}$，其中 $\text{IQR} = Q_3 - Q_1$（第 75 百分位数减第 25 百分位数）。因为中位数和四分位距几乎不受极端离群值影响，非常适合含严重噪点/极端值的传感器或长尾数据。</li>
+<li><strong>Data Leakage（数据泄露）</strong>：验证/测试集的分布信息提前渗透进训练或预处理阶段（如先对全量数据 <code>.fit_transform()</code> 再切分，或语料未去重导致测试基准污染 Benchmark Contamination），造成线下虚高、线上崩盘。</li>
+<li><strong>Bias-Variance Tradeoff（偏差-方差权衡）</strong>：期望误差 $= \text{Bias}^2 + \text{Variance} + \sigma_\epsilon^2$；高偏差（High Bias）= 欠拟合（Underfitting），高方差（High Variance）= 过拟合（Overfitting）。</li>
+<li><strong>L1 (Lasso) vs. L2 (Ridge / Weight Decay)</strong>：L1 惩罚 $\lambda \sum |w_i|$ 产生<strong>稀疏权重（Sparsity）</strong>（可做特征选择 Feature Selection）；L2 惩罚 $\lambda \sum w_i^2$ 重罚极端大权重但不易归零（对应 <code>AdamW</code> 的 <code>weight_decay</code>）。</li>
+<li><strong>Parameters vs. Hyperparameters（参数 vs. 超参数）</strong>：Parameters 是训练中学出的权重；Hyperparameters 是训练前人为设定的旋钮（如学习率、正则化强度 $\lambda$），须用验证集/交叉验证调优，绝不能用测试集调优。</li>
+<li><strong>Hold-out Validation vs. K-Fold / Stratified K-Fold Cross-Validation（留出法 vs. K 折 / 分层 K 折交叉验证）</strong>：K-Fold 轮流把 $K$ 份中的 1 份当验证集降低小样本评估方差；Stratified K-Fold 强制每折保持与原数据集一致的类别比例，专治<strong>类别不平衡（Class Imbalance）</strong>。</li>
+<li><strong>Confusion Matrix（混淆矩阵：TP / FP / TN / FN）</strong>：真正例（TP）、假正例/误报（FP）、真负例（TN）、假负例/漏报（FN）。</li>
+<li><strong>Accuracy / Precision / Recall / F1-Score（准确率 / 精确率 / 召回率 / F1 分数）</strong>：Precision $= \frac{TP}{TP+FP}$（控误报）；Recall / TPR $= \frac{TP}{TP+FN}$（控漏报）；F1 为两者<strong>调和平均数（Harmonic Mean）</strong> $\frac{2PR}{P+R}$，向短板倾斜。</li>
+<li><strong>ROC-AUC vs. PR-AUC</strong>：ROC 横轴 FPR $= \frac{FP}{FP+TN}$、纵轴 TPR，衡量全阈值排序能力；极端类别不平衡时 $TN$ 庞大易令 ROC-AUC 虚高，须配合 <strong>PR-AUC</strong>。</li>
+<li><strong>MSE / RMSE / MAE / $R^2$（均方误差 / 均方根误差 / 平均绝对误差 / 决定系数·解释方差比例）</strong>：MSE/RMSE 平方重罚大误差，MAE 对离群值稳健；$R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$ 衡量模型相对“均值基线”解释的方差比例（测试集上可为负）。</li>
+</ul>
+<h2 id="nvidia-ncp">核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）</h2>
+<ul>
+<li><strong>TTFT / ITL (TPOT)</strong>：Time To First Token（首字延迟，由 Compute-bound 的 Prefill 决定）/ Inter-Token Latency（生成阶段每 token 延迟，由 Memory-bandwidth-bound 的 Decode 决定）。</li>
+<li><strong>PTQ / QAT</strong>：Post-Training Quantization（训练后量化，仅需校准数据）/ Quantization-Aware Training（量化感知训练，插入伪量化节点微调）。</li>
+<li><strong>In-Flight Batching（连续批处理）</strong>：迭代级调度，单条请求生成 EOS 立即释放槽位并插入新请求，消除静态批处理 padding 气泡。</li>
+<li><strong>TP / PP / DP / FSDP / SP / EP</strong>：张量并行（单机 NVLink）/ 流水线并行（跨节点 + 1F1B 降气泡）/ 数据并行 / 全分片数据并行 / 序列并行 / 专家并行（MoE）。</li>
+<li><strong>Nsight Systems (<code>nsys</code>) vs. Nsight Compute (<code>ncu</code>)</strong>：<code>nsys</code> 查系统级时间线（CPU/GPU 空闲、I/O、NCCL 通信）；<code>ncu</code> 查单个 CUDA Kernel 微架构（Roofline、Occupancy、Warp Stall）。</li>
+</ul></article>
+    </main>
+    <script>
+      document.getElementById('g-search').addEventListener('input', function(e) {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#g-body li').forEach(li => {
+          li.style.display = (!q || li.textContent.toLowerCase().includes(q)) ? '' : 'none';
+        });
+      });
+    </script>
+    
+</body>
+</html>
