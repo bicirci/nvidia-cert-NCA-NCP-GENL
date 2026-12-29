@@ -42,7 +42,16 @@ def main() -> None:
 
     try:
         res = subprocess.run(
-            ["gdrive", "mutate", "update", doc_id, str(tmp_path), "--mime-type", "text/html", "--json"],
+            [
+                "gdrive",
+                "mutate",
+                "update",
+                doc_id,
+                str(tmp_path),
+                "--mime-type",
+                "application/vnd.google-apps.document",
+                "--json",
+            ],
             capture_output=True,
             text=True,
             check=True,
