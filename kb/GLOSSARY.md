@@ -21,6 +21,12 @@ tags: [glossary, terminology, reference, nca-genl, ncp-genl]
 - **Data Leakage（数据泄露）**：验证/测试集的分布信息提前渗透进训练或预处理阶段（如先对全量数据 `.fit_transform()` 再切分，或语料未去重导致测试基准污染 Benchmark Contamination），造成线下虚高、线上崩盘。
 - **Bias-Variance Tradeoff（偏差-方差权衡）**：期望误差 $= \text{Bias}^2 + \text{Variance} + \sigma_\epsilon^2$；高偏差（High Bias）= 欠拟合（Underfitting），高方差（High Variance）= 过拟合（Overfitting）。
 - **L1 (Lasso) vs. L2 (Ridge / Weight Decay)**：L1 惩罚 $\lambda \sum |w_i|$ 产生**稀疏权重（Sparsity）**（可做特征选择 Feature Selection）；L2 惩罚 $\lambda \sum w_i^2$ 重罚极端大权重但不易归零（对应 `AdamW` 的 `weight_decay`）。
+- **Parameters vs. Hyperparameters（参数 vs. 超参数）**：Parameters 是训练中学出的权重；Hyperparameters 是训练前人为设定的旋钮（如学习率、正则化强度 $\lambda$），须用验证集/交叉验证调优，绝不能用测试集调优。
+- **Hold-out Validation vs. K-Fold / Stratified K-Fold Cross-Validation（留出法 vs. K 折 / 分层 K 折交叉验证）**：K-Fold 轮流把 $K$ 份中的 1 份当验证集降低小样本评估方差；Stratified K-Fold 强制每折保持与原数据集一致的类别比例，专治**类别不平衡（Class Imbalance）**。
+- **Confusion Matrix（混淆矩阵：TP / FP / TN / FN）**：真正例（TP）、假正例/误报（FP）、真负例（TN）、假负例/漏报（FN）。
+- **Accuracy / Precision / Recall / F1-Score（准确率 / 精确率 / 召回率 / F1 分数）**：Precision $= \frac{TP}{TP+FP}$（控误报）；Recall / TPR $= \frac{TP}{TP+FN}$（控漏报）；F1 为两者**调和平均数（Harmonic Mean）** $\frac{2PR}{P+R}$，向短板倾斜。
+- **ROC-AUC vs. PR-AUC**：ROC 横轴 FPR $= \frac{FP}{FP+TN}$、纵轴 TPR，衡量全阈值排序能力；极端类别不平衡时 $TN$ 庞大易令 ROC-AUC 虚高，须配合 **PR-AUC**。
+- **MSE / RMSE / MAE / $R^2$（均方误差 / 均方根误差 / 平均绝对误差 / 决定系数·解释方差比例）**：MSE/RMSE 平方重罚大误差，MAE 对离群值稳健；$R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$ 衡量模型相对“均值基线”解释的方差比例（测试集上可为负）。
 
 ## 核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）
 - **TTFT / ITL (TPOT)**：Time To First Token（首字延迟，由 Compute-bound 的 Prefill 决定）/ Inter-Token Latency（生成阶段每 token 延迟，由 Memory-bandwidth-bound 的 Decode 决定）。
