@@ -629,11 +629,18 @@ def build_lessons_hub() -> list[dict[str, str]]:
     if LESSONS_DIR.exists():
         for html_file in sorted(LESSONS_DIR.glob("*.html")):
             shutil.copy2(html_file, out_dir / html_file.name)
-            items.append({"name": html_file.stem, "href": f"lessons/{html_file.name}"})
+            raw = html_file.read_text(encoding="utf-8", errors="ignore")
+            m = re.search(r"<title>(.*?)</title>", raw, re.IGNORECASE | re.DOTALL)
+            title = m.group(1).strip() if m else html_file.stem
+            items.append({"name": html_file.stem, "title": title, "href": f"lessons/{html_file.name}"})
 
     if items:
         list_html = "".join(
-            f'<a class="card" href="{it["href"].split("/")[-1]}" style="display:block;"><strong>{html.escape(it["name"])}</strong></a>'
+            f"""<a class="card" href="{it["href"].split("/")[-1]}" style="display:block;">
+              <span class="pill">Interactive 3B1B Lab</span>
+              <h3 style="margin:0.55rem 0 0.25rem;font-size:1rem;color:var(--text);">{html.escape(it["title"])}</h3>
+              <span class="muted" style="font-size:0.82rem;">点击在手机/电脑浏览器直接交互 →</span>
+            </a>"""
             for it in items
         )
     else:
@@ -641,7 +648,7 @@ def build_lessons_hub() -> list[dict[str, str]]:
         <div class="card">
           <h3 style="margin-top:0;">按需生成机制已就绪</h3>
           <p class="muted" style="margin-bottom:0;">
-            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程（如「滑动阈值看混淆矩阵/ROC/PR 联动」或「8 卡 GPU 的 TP/PP/FSDP 通信动画」）时，通过 Web Gemini 发送 <code>[NCP-CMD]</code>（<code>type: visual_lab</code>）或在对话中直接提出，Antigravity 将生成<strong>完整因果流程的 3Blue1Brown 风格交互图解</strong>并自动发布到此页面。
+            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程时，通过 Web Gemini 发送 <code>[NCP-CMD]</code>，Antigravity 将生成<strong>完整因果流程的 3Blue1Brown 风格交互图解</strong>并自动发布到此页面。
           </p>
         </div>
         """
@@ -659,7 +666,7 @@ def build_lessons_hub() -> list[dict[str, str]]:
     return items
 
 
-def build_index(tutorials: list[dict[str, str]]) -> None:
+def build_index(tutorials: list[dict[str, str]], lessons: list[dict[str, str]]) -> None:
     tut_cards = "".join(
         f"""
         <a class="card" href="{t['href']}" style="display:block;">
@@ -670,6 +677,7 @@ def build_index(tutorials: list[dict[str, str]]) -> None:
         """
         for t in tutorials
     )
+    latest_lesson_href = lessons[-1]["href"] if lessons else "lessons/index.html"
     body = f"""
     <main class="container">
       <section class="card" style="margin-bottom:1.25rem;border-color:var(--accent);">
@@ -682,7 +690,7 @@ def build_index(tutorials: list[dict[str, str]]) -> None:
           <a class="btn btn-primary" href="tutorials/ch01-02-model-validation-metrics.html">📖 今日教程 HTML</a>
           <a class="btn" href="slides/ch01-02.html">📊 滑动总结 PPT</a>
           <a class="btn" href="flashcards/ch01-02.html">🃏 翻页闪卡 (5张)</a>
-          <a class="btn" href="lessons/index.html">🎬 3B1B 交互图解</a>
+          <a class="btn btn-primary" href="{latest_lesson_href}">🎬 3B1B 交互图解（ROC vs PR）</a>
           <a class="btn" href="glossary.html">📚 双语术语表</a>
         </div>
       </section>
@@ -711,9 +719,9 @@ def main() -> None:
     build_glossary()
     build_slides_ch01_02()
     build_flashcards_ch01_02()
-    build_lessons_hub()
-    build_index(tutorials)
-    print(f"Built GitHub Pages site in {DOCS_DIR} ({len(tutorials)} tutorials).")
+    lessons = build_lessons_hub()
+    build_index(tutorials, lessons)
+    print(f"Built GitHub Pages site in {DOCS_DIR} ({len(tutorials)} tutorials, {len(lessons)} lessons).")
 
 
 if __name__ == "__main__":

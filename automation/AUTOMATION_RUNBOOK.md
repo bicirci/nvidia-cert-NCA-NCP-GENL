@@ -44,8 +44,12 @@ payload:
 
 ### 任务 1：`ncp-cmd-sync`（指令同步与批改任务）
 - **推荐频率**：每 4 小时运行一次，且**必须覆盖北京时间 06:00**（`Asia/Shanghai`：`02:00 / 06:00 / 10:00 / 14:00 / 18:00 / 22:00`，对应 UTC Cron：`0 18,22,2,6,10,14 * * *`）。
+- **常见漏信根因（已彻底修复）**：发给自己的邮件（`From == To`）或被查看过的邮件在 Gmail 中默认已是 **已读（Read）**，因此**严禁使用 `is:unread` 过滤**！必须通过 `scripts/fetch_ncp_cmds.py`（底层执行 `gmail readonly read 'in:anywhere subject:"NCP-CMD" newer_than:30d' --max 20`）拉取并仅靠 `automation/state.json` 的 `processed_cmd_ids` 去重；同时在创建/编辑 `/automation` 时请确认已勾选绑定 `github`、`gdrive`、`gmail` 三个插件。
 - **任务指令模板（复制到 `/automation`）**：
-  > 检查仓库 `bicirci/nvidia-cert-NCA-NCP-GENL` 的 `GEMINI.md`、`NOTES.md`、`automation/state.json`。使用 Gmail CLI 搜索主题包含 `[NCP-CMD]` 的最新邮件，提取每封邮件的 `cmd_id`、`type`、`payload`，对照 `automation/state.json` 的 `processed_cmd_ids` 严格做幂等去重（已处理的直接跳过）。按时间顺序执行每条新指令：① 若为 `submit_quiz`，对照考纲与 `ANSWER_KEY` 批改并按证据门槛写入 `learning-records/NNNN-*.md`，若过关则将 `current_chapter_passed` 设为 `true`，薄弱项记入 `weak_topics`；② 若为 `request_visual_lab`，生成完整流程 3Blue1Brown 交互 HTML 存入 `lessons/`；③ 若为 `log_preporato`，更新 `latest_preporato_score` 与错题本。全部执行完后，运行 `uv run --with markdown python scripts/build_site.py`，更新 `automation/state.json`（保留最近 5 条 `INBOX_ACK`）与 `automation/NCP_STATUS_HUB.md`（严格控制在 1,500–2,000 字以内、保持 5 大区块与底部 `ANSWER_KEY`），运行 `uv run --with markdown python scripts/sync_status_hub.py` 原地覆写 Google Doc，最后 `git commit && git push origin main`。
+  > 1. 先执行 `git pull --rebase origin main`，并读取仓库 `bicirci/nvidia-cert-NCA-NCP-GENL` 的 `GEMINI.md`、`NOTES.md`、`automation/state.json`。
+  > 2. 运行 `uv run python scripts/fetch_ncp_cmds.py`（**严禁使用 `is:unread` 过滤 Gmail**，只按 `automation/state.json` 的 `processed_cmd_ids` 做幂等去重）。若 `pending_count == 0` 则直接结束汇报无新指令。
+  > 3. 按时间顺序执行每条 pending 指令：① `submit_quiz`：对照考纲与 `ANSWER_KEY` 批改并按证据门槛写入 `learning-records/NNNN-*.md`，过关则置 `current_chapter_passed: true`；② `GENERATE_INTERACTIVE_LESSON` / `request_visual_lab`：生成完整流程 3Blue1Brown 交互 HTML 存入 `lessons/NNNN-*.html`；③ `log_preporato`：更新 `latest_preporato_score` 与错题本。
+  > 4. 执行完成后运行 `uv run --with markdown python scripts/build_site.py`，更新 `automation/state.json` 与 `automation/NCP_STATUS_HUB.md`（非 URL 字数严格 ≤ 2,000，含 5 大区块与底部 `ANSWER_KEY`，`INBOX_ACK` 保留最近 5 条），运行 `uv run --with markdown python scripts/sync_status_hub.py` 原地覆写 Google Doc，最后 `git add -A && git commit && git push origin main`。
 
 ### 任务 2：`ncp-daily-pregen`（每日晨间预生成任务）
 - **推荐频率**：每日 **北京时间 06:30** 运行（务必晚于 06:00 的 `ncp-cmd-sync`，对应 UTC Cron：`30 22 * * *`）。

@@ -3,19 +3,19 @@
 > 物理隔离：本文档仅含 Zone A 状态；新指令与答题一律发 Gmail `[NCP-CMD]`（Zone B）。
 
 ## METADATA
-- `last_updated`: 2026-12-29 17:55 (Asia/Shanghai)
+- `last_updated`: 2026-12-29 19:20 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与统计评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
 - `latest_preporato_score`: 待第1章完结后首测
-- `weak_topics`: 缩放与数据泄露精准区分；1.2待验收
-- `last_processed_cmd_id`: CMD-INIT-20261229-00
+- `weak_topics`: 缩放与数据泄露精准区分；ROC-AUC vs PR-AUC（已配3B1B图解）
+- `last_processed_cmd_id`: CMD-20261229-01
 
 ## TODAY_LINKS
 - 首页：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/
 - 教程 HTML：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/tutorials/ch01-02-model-validation-metrics.html
 - 滑动 PPT：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/slides/ch01-02.html
-- 3B1B 图解：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/index.html
+- 3B1B 交互图解（ROC vs PR）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html
 - 翻页闪卡：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/flashcards/ch01-02.html
 - Drive PPTX：https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view
 
@@ -44,6 +44,7 @@
 ## INBOX_ACK
 | cmd_id | status | output |
 | :--- | :---: | :--- |
+| CMD-20261229-01 | DONE | 3B1B ROC vs PR 图解：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
 | CMD-INIT-20261229-00 | DONE | 上线 Pages 与 Ch 1.2 套装：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/ |
 
 ---
