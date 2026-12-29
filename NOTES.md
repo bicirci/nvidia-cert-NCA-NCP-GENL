@@ -7,4 +7,6 @@
 - **Visuals**: Do NOT spam single-point HTML widgets upfront. Only generate **full-flow 3Blue1Brown-style interactive HTML lessons** (reusing `./assets/`) when the user explicitly asks for visual intuition on a concept.
 - **Pacing & Mastery Gates**: Go point-by-point with 1 anti-leak Formative Check per point; run daily wrap-up (interleaved novel-scenario quiz + Feynman reverse teaching) once the day's points are cleared.
 - **Purchased Resources**: User owns **Preporato** (7 full mock exams + GPU Sandbox labs) — align chapter wrap-ups with corresponding Preporato labs and milestone tests.
-- **Language**: Teach and discuss in Chinese, while keeping official English technical terminology and practicing English exam-style phrasing so the user is fully comfortable reading English questions on exam day.
+- **Language & Bilingual Exam Terms**: Teach and discuss in Chinese, AND **explicitly annotate every exam-relevant technical term bilingually** (`中文（English Term）`) on first appearance, syncing all new terms into `kb/GLOSSARY.md`.
+- **Running Domain Example (Embodied AI)**: Replace generic fintech/ad-hoc examples with **Embodied AI / Robotics（具身智能/机器人）** scenarios throughout Chapters 1–12 (e.g., robotic manipulation/navigation sensors, VLA/LLM robot policies, NVIDIA Isaac/Jetson/NeMo/TensorRT-LLM deployment).
+- **Zero Dangling Jargon Rule**: Never drop a method/library name (e.g., `RobustScaler`, `log1p`, `IQR`) without first explaining its intuitive meaning and formula/mechanism.

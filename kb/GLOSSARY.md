@@ -14,10 +14,13 @@ tags: [glossary, terminology, reference, nca-genl, ncp-genl]
 
 ## 第 1 章（已引入术语）
 - **Supervised / Unsupervised / Self-Supervised / Reinforcement Learning（监督/无监督/自监督/强化学习）**：按监督信号来源划分的四大学习范式；LLM 预训练属于**自监督学习**（CLM/MLM），SFT 属于监督学习，RLHF/GRPO 属于强化学习。
-- **Standardization (Z-score) vs. Normalization (Min-Max)**：Z-score 将特征转为均值 0、标准差 1；Min-Max 线性压缩至 $[0, 1]$，对极端离群值极度敏感。
-- **Data Leakage（数据泄露）**：验证/测试集的分布信息提前渗透进训练或预处理阶段（如先对全量数据 `.fit_transform()` 再切分，或语料未去重导致测试基准污染），造成线下虚高、线上崩盘。
-- **Bias-Variance Tradeoff（偏差-方差权衡）**：期望误差 $= \text{Bias}^2 + \text{Variance} + \sigma_\epsilon^2$；高偏差 = 欠拟合（训练/验证误差均高），高方差 = 过拟合（训练误差低、验证误差高）。
-- **L1 (Lasso) vs. L2 (Ridge / Weight Decay)**：L1 惩罚 $\lambda \sum |w_i|$ 产生**稀疏权重**（可做特征选择）；L2 惩罚 $\lambda \sum w_i^2$ 重罚极端大权重但不易归零（对应 `AdamW` 的 `weight_decay`）。
+- **Standardization / Z-score（标准化）**：$x' = \frac{x - \mu}{\sigma}$，用均值 $\mu$ 和标准差 $\sigma$ 把特征转为均值 0、标准差 1 的分布，不设硬上下界，对温和离群值较稳健。
+- **Normalization / Min-Max Scaling（归一化）**：$x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}} \in [0, 1]$，线性压缩到固定区间，对极端离群值（Outliers）极度敏感。
+- **Log Transformation (`log1p`, 对数变换)**：$x' = \ln(1 + x)$（加 1 是为了避免 $x=0$ 时 $\ln(0)$ 无定义），能把跨越多个数量级的**右偏长尾分布（Right-Skewed Distribution）**压缩成近似正态分布，常与 Z-score 联用。
+- **RobustScaler（稳健缩放） & IQR（四分位距, Interquartile Range）**：$x' = \frac{x - \text{Median}}{\text{IQR}}$，其中 $\text{IQR} = Q_3 - Q_1$（第 75 百分位数减第 25 百分位数）。因为中位数和四分位距几乎不受极端离群值影响，非常适合含严重噪点/极端值的传感器或长尾数据。
+- **Data Leakage（数据泄露）**：验证/测试集的分布信息提前渗透进训练或预处理阶段（如先对全量数据 `.fit_transform()` 再切分，或语料未去重导致测试基准污染 Benchmark Contamination），造成线下虚高、线上崩盘。
+- **Bias-Variance Tradeoff（偏差-方差权衡）**：期望误差 $= \text{Bias}^2 + \text{Variance} + \sigma_\epsilon^2$；高偏差（High Bias）= 欠拟合（Underfitting），高方差（High Variance）= 过拟合（Overfitting）。
+- **L1 (Lasso) vs. L2 (Ridge / Weight Decay)**：L1 惩罚 $\lambda \sum |w_i|$ 产生**稀疏权重（Sparsity）**（可做特征选择 Feature Selection）；L2 惩罚 $\lambda \sum w_i^2$ 重罚极端大权重但不易归零（对应 `AdamW` 的 `weight_decay`）。
 
 ## 核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）
 - **TTFT / ITL (TPOT)**：Time To First Token（首字延迟，由 Compute-bound 的 Prefill 决定）/ Inter-Token Latency（生成阶段每 token 延迟，由 Memory-bandwidth-bound 的 Decode 决定）。
