@@ -44,12 +44,29 @@ payload:
 
 ### 任务 1：`ncp-cmd-sync`（指令同步与批改任务）
 - **推荐频率**：每 4 小时运行一次，且**必须覆盖北京时间 06:00**（`Asia/Shanghai`：`02:00 / 06:00 / 10:00 / 14:00 / 18:00 / 22:00`，对应 UTC Cron：`0 18,22,2,6,10,14 * * *`）。
-- **常见漏信根因（已彻底修复）**：发给自己的邮件（`From == To`）或被查看过的邮件在 Gmail 中默认已是 **已读（Read）**，因此**严禁使用 `is:unread` 过滤**！必须通过 `scripts/fetch_ncp_cmds.py`（底层执行 `gmail readonly read 'in:anywhere subject:"NCP-CMD" newer_than:30d' --max 20`）拉取并仅靠 `automation/state.json` 的 `processed_cmd_ids` 去重；同时在创建/编辑 `/automation` 时请确认已勾选绑定 `github`、`gdrive`、`gmail` 三个插件。
-- **任务指令模板（复制到 `/automation`）**：
-  > 1. 先执行 `git pull --rebase origin main`，并读取仓库 `bicirci/nvidia-cert-NCA-NCP-GENL` 的 `GEMINI.md`、`NOTES.md`、`automation/state.json`。
-  > 2. 运行 `uv run python scripts/fetch_ncp_cmds.py`（**严禁使用 `is:unread` 过滤 Gmail**，只按 `automation/state.json` 的 `processed_cmd_ids` 做幂等去重）。若 `pending_count == 0` 则直接结束汇报无新指令。
-  > 3. 按时间顺序执行每条 pending 指令：① `submit_quiz`：对照考纲与 `ANSWER_KEY` 批改并按证据门槛写入 `learning-records/NNNN-*.md`，过关则置 `current_chapter_passed: true`；② `GENERATE_INTERACTIVE_LESSON` / `request_visual_lab`：生成完整流程 3Blue1Brown 交互 HTML 存入 `lessons/NNNN-*.html`；③ `log_preporato`：更新 `latest_preporato_score` 与错题本。
-  > 4. 执行完成后运行 `uv run --with markdown python scripts/build_site.py`，更新 `automation/state.json` 与 `automation/NCP_STATUS_HUB.md`（非 URL 字数严格 ≤ 2,000，含 5 大区块与底部 `ANSWER_KEY`，`INBOX_ACK` 保留最近 5 条），运行 `uv run --with markdown python scripts/sync_status_hub.py` 原地覆写 Google Doc，最后 `git add -A && git commit && git push origin main`。
+- **常见漏信根因（已彻底修复）**：发给自己的邮件（`From == To`）或被查看过的邮件在 Gmail 中默认已是 **已读（Read）**，因此**严禁使用 `is:unread` 过滤**！必须通过 `scripts/fetch_ncp_cmds.py` 拉取并先校验 `gmail auth status` / `gdrive auth status`，避免静默误报“无新指令”。
+- **完整 6 步任务指令模板（直接复制到 `/automation`）**：
+
+```text
+Execute the NCP-GENL Zone B Gmail command sync and grading workflow for repository bicirci/nvidia-cert-NCA-NCP-GENL (/home/antigravity/bicirci/nvidia-cert-NCA-NCP-GENL). All timestamps must use Beijing Time (Asia/Shanghai, UTC+8).
+
+Steps to execute now:
+1. Run `git pull --rebase origin main` in /home/antigravity/bicirci/nvidia-cert-NCA-NCP-GENL, then read `GEMINI.md`, `NOTES.md`, `automation/AUTOMATION_RUNBOOK.md`, `automation/state.json`, and `automation/NCP_STATUS_HUB.md`.
+2. First verify `gmail auth status` and `gdrive auth status` (if either is not logged in, report the exact auth failure immediately instead of claiming no commands were found). Then run `uv run python scripts/fetch_ncp_cmds.py` to fetch and deduplicate `[NCP-CMD]` emails. NEVER filter Gmail by `is:unread` (self-sent `From == To` emails are already marked Read); rely strictly on `in:anywhere subject:"NCP-CMD" newer_than:30d` and `automation/state.json`'s `processed_cmd_ids`.
+3. Inspect the JSON output of `scripts/fetch_ncp_cmds.py`. If `pending_count == 0`, report `total_found` and exit cleanly without modifying files. Otherwise, parse each pending email's `cmd_id`, `type`, `chapter`, and `payload`.
+4. Execute every pending command in chronological order (match `type` case-insensitively):
+   - `submit_quiz` / `SUBMIT_QUIZ`: Grade against `kb/` and `ANSWER_KEY` in `automation/NCP_STATUS_HUB.md`. Following the evidence threshold in `GEMINI.md`, write verified mastery evidence into `learning-records/NNNN-*.md`. If passed, set `current_chapter_passed` to `true` in `automation/state.json`; record weak areas in `weak_topics` and mistakes in `kb/05-mistakes/`.
+   - `request_visual_lab` / `GENERATE_INTERACTIVE_LESSON`: Generate a full-flow 3Blue1Brown-style interactive HTML visualization (with bilingual EN/ZH labels and `GEMINI.md` 3 principles) under `lessons/NNNN-*.html`, and surface its GitHub Pages link in `TODAY_LINKS`.
+   - `log_preporato` / `LOG_PREPORATO`: Update `latest_preporato_score` in `automation/state.json` and update `kb/05-mistakes/`.
+   - `request_tutorial` / `update_plan` (any case): Handle according to `GEMINI.md` and `automation/AUTOMATION_RUNBOOK.md`.
+5. After all pending commands are processed:
+   - Run `uv run --with markdown python scripts/build_site.py` to rebuild GitHub Pages (`https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/`).
+   - Update `automation/state.json` (append processed IDs to `processed_cmd_ids`, update `last_processed_cmd_id`, and retain the latest 5 entries in `inbox_ack_recent`).
+   - Update `automation/NCP_STATUS_HUB.md` (strictly 1,500–2,000 non-URL characters; preserve the 5 main sections `METADATA`, `TODAY_LINKS`, `FLASHCARDS_TODAY` (5 cards), `ACTIVE_QUIZ`, `INBOX_ACK`, plus bottom `ANSWER_KEY`; refresh timestamp in Asia/Shanghai).
+   - Run `uv run --with markdown python scripts/sync_status_hub.py` to overwrite Zone A Google Doc (`1o8UFjcPGUKugd7vRvMXckqn8Py8_wv8Y0-EU_eQWhbw`) in-place.
+   - Commit all changes and run `git push origin main`.
+6. Report a concise summary to the user covering `gmail auth status`, `total_found` vs `pending_count`, processed `cmd_id`s, actions/URLs produced, and sync/push status.
+```
 
 ### 任务 2：`ncp-daily-pregen`（每日晨间预生成任务）
 - **推荐频率**：每日 **北京时间 06:30** 运行（务必晚于 06:00 的 `ncp-cmd-sync`，对应 UTC Cron：`30 22 * * *`）。
