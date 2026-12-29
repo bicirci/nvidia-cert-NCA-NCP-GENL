@@ -41,23 +41,31 @@ def main() -> None:
         tmp_path = Path(tmp.name)
 
     try:
-        res = subprocess.run(
-            [
-                "gdrive",
-                "mutate",
-                "update",
-                doc_id,
-                str(tmp_path),
-                "--mime-type",
-                "application/vnd.google-apps.document",
-                "--json",
-            ],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        print(f"Synced NCP_STATUS_HUB (non-URL chars: {no_url_len}):")
-        print(res.stdout.strip())
+        import time
+
+        last_err = ""
+        for attempt in range(1, 4):
+            res = subprocess.run(
+                [
+                    "gdrive",
+                    "mutate",
+                    "update",
+                    doc_id,
+                    str(tmp_path),
+                    "--mime-type",
+                    "application/vnd.google-apps.document",
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode == 0:
+                print(f"Synced NCP_STATUS_HUB (non-URL chars: {no_url_len}, attempt {attempt}):")
+                print(res.stdout.strip())
+                return
+            last_err = res.stderr.strip() or res.stdout.strip()
+            time.sleep(2 * attempt)
+        raise RuntimeError(f"gdrive mutate update failed after 3 attempts: {last_err}")
     finally:
         tmp_path.unlink(missing_ok=True)
 
