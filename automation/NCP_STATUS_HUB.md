@@ -3,19 +3,19 @@
 > 物理隔离：仅存 Zone A 状态；新指令/答题发 Gmail `[NCP-CMD]`。
 
 ## METADATA
-- `last_updated`: 2026-12-31 14:37 (Asia/Shanghai)
+- `last_updated`: 2026-12-31 15:53 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
 - `latest_preporato_score`: 待第1章完结首测
-- `weak_topics`: 缩放防泄露；ROC/PR（6卡SVG在本地04ea397待推）
-- `last_processed_cmd_id`: CMD-20261229-01
+- `weak_topics`: 缩放防泄露；ROC vs PR（已上线6卡SVG图解）
+- `last_processed_cmd_id`: CMD-20261231-02
 
 ## TODAY_LINKS
 - 首页：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/
 - 教程 HTML：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/tutorials/ch01-02-model-validation-metrics.html
 - 滑动 PPT：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/slides/ch01-02.html
-- 图解页（远端仍52a2fab）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html
+- 6 卡直觉图解（ROC vs PR）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html
 - 翻页闪卡：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/flashcards/ch01-02.html
 - Drive PPTX：https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view
 
@@ -44,9 +44,9 @@
 ## INBOX_ACK
 | cmd_id | status | output |
 | :--- | :---: | :--- |
-| CMD-20261231-02 | FAILED | 审计+3门禁在本地04ea397；push遭代理HTTP 403阻断，未上GitHub |
-| CMD-20261231-01 | FAILED | 6卡SVG在本地04ea397(0 canvas)；push遭403，远端仍52a2fab |
-| CMD-20261229-01 | DONE | 初版ROC/PR：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
+| CMD-20261231-02 | DONE | 根因审计+3门禁+Branch/PR规范+清除Canvas Bug，随PR合入main并过Pages门禁 |
+| CMD-20261231-01 | DONE | 升级6卡规范并重构ROC/PR(纯SVG)：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
+| CMD-20261229-01 | DONE | 初版ROC/PR（已升级）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
 | CMD-INIT-20261229-00 | DONE | Pages与Ch1.2：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/ |
 
 ---

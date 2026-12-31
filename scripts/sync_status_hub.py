@@ -214,9 +214,14 @@ def main() -> None:
         help="ONLY when live HTTP fails with DNS gaierror in sandbox, verify marker via GitHub contents API at HEAD.",
     )
     parser.add_argument(
+        "--md-path",
+        default=str(HUB_MD_PATH),
+        help="Markdown file to sync to Zone A Google Doc (defaults to automation/NCP_STATUS_HUB.md).",
+    )
+    parser.add_argument(
         "--metadata-only-skip-gates",
         action="store_true",
-        help="Skip deployment gates ONLY for timestamp/review-note refreshes (forbidden when marking new CMD DONE).",
+        help="Skip deployment gates ONLY for timestamp/PR_OPEN/FAILED notices (forbidden when marking new CMD DONE).",
     )
     args = parser.parse_args()
 
@@ -238,7 +243,7 @@ def main() -> None:
     state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
     doc_id = state["status_hub_doc_id"]
     base_url = state["github_pages_url"]
-    md_text = HUB_MD_PATH.read_text(encoding="utf-8")
+    md_text = Path(args.md_path).read_text(encoding="utf-8")
 
     # Budget check (target 1,500–2,000 non-URL chars; hard cap 2,000)
     no_url_len = len(re.sub(r"https?://\S+", "", md_text))
