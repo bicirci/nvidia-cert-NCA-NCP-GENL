@@ -4,20 +4,16 @@
 
 ---
 
-## Step 1：启动自诊、加载持久记忆与认证校验
+## Step 1：同步仓库、读取记忆与认证校验
 1. 确认已在 `main` 最新提交（`git checkout main && git pull --rebase origin main`）。
-2. 运行启动体检并加载持久身份索引：
-   - 执行 `uv run --offline python scripts/automation_doctor.py --boot`（一次性检查 `gmail/gdrive/gh` 认证、`MEMORY.md` Cleaner 体积、`state.json`↔`NCP_STATUS_HUB.md` 一致性、最近 3 次 `RUN_LEDGER.jsonl` 与 `EXTRA_TASKS.md` 待办）；
-   - 读取 [`automation/MEMORY.md`](../MEMORY.md)（若 Cleaner 提示接近或超出 6 KiB，本轮顺手整理归档旧条目）。
-   - 若 `gmail` 或 `gdrive` 认证失败，**立即汇报精确认证错误并停止**，绝不可静默误报“无新指令”。
-3. 运行 `uv run --offline python scripts/fetch_ncp_cmds.py` 拉取、按时间正序排序并去重 `[NCP-CMD]` 邮件：
-   - **严禁使用 `is:unread` 过滤**；完全依赖 `in:anywhere subject:"NCP-CMD" newer_than:30d` 与 `automation/state.json` 中的 `processed_cmd_ids` 幂等去重；
-   - 若某条待办标记为 **`delivered_late: true`（>24h）**，执行前先核对 `RUN_LEDGER.jsonl` 与最新代码，确认其未被更新的指令或人工改动覆盖。
+2. 读取 [`automation/MEMORY.md`](../MEMORY.md)（按需跟进其中的状态指针），明确持久身份与两轴边界。
+3. 校验 CLI 登录状态：`gmail auth status` 与 `gdrive auth status`（任一未登录立即汇报精确认证错误并停止，绝不可静默误报“无新指令”）。
+4. 运行 `uv run --offline python scripts/fetch_ncp_cmds.py` 拉取并去重 `[NCP-CMD]` 邮件（**严禁使用 `is:unread` 过滤**，严格按 `automation/state.json` 的 `processed_cmd_ids` 幂等去重）。
 
 ## Step 2：检查待办队列与本轮额外操作
-1. 解析 `fetch_ncp_cmds.py` 输出的 JSON（记录 `total_found`、`pending_count`、`late_pending_count`）。
-2. 核对 [`automation/EXTRA_TASKS.md`](../EXTRA_TASKS.md) 中 `## Pending` 下标记为 `[ncp-cmd-sync]` 或 `[all]` 的额外任务。
-3. 若 **`pending_count == 0` 且无适用 `EXTRA_TASKS.md` 待办且 Memory Cleaner 正常**：直接汇报 `total_found` 并干净退出，不修改任何文件。
+1. 解析 `fetch_ncp_cmds.py` 输出的 JSON（记录 `total_found` 与 `pending_count`）。
+2. 检查 [`automation/EXTRA_TASKS.md`](../EXTRA_TASKS.md) 中 `## Pending` 下标记为 `[ncp-cmd-sync]` 或 `[all]` 的额外任务。
+3. 若 **`pending_count == 0` 且无适用 `EXTRA_TASKS.md` 待办**：直接汇报 `total_found` 并干净退出，不修改任何文件。
 
 ## Step 3：按时间顺序执行所有待办 `[NCP-CMD]`（`type` 大小写不敏感）
 - **`submit_quiz` / `SUBMIT_QUIZ`**：

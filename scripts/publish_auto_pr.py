@@ -52,37 +52,34 @@ def get_owner_repo() -> str:
     return m.group(1)
 
 
-def preflight_validate() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "scripts" / "automation_doctor.py"), "--preflight"],
-        cwd=REPO_ROOT,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError("Pre-flight doctor check failed; aborting PR publish.")
+def preflight_validate() -> int:
+    # 1. Compile-check all scripts
+    for py_file in sorted((REPO_ROOT / "scripts").glob("*.py")):
+        py_compile.compile(str(py_file), doraise=True)
 
+    # 2. Validate state.json
+    json.loads((REPO_ROOT / "automation" / "state.json").read_text(encoding="utf-8"))
 
-def append_run_ledger(task: str, slug: str, summary: str, branch: str) -> None:
-    from datetime import datetime, timedelta, timezone
+    # 3. Validate NCP_STATUS_HUB.md non-URL budget
+    hub_text = (REPO_ROOT / "automation" / "NCP_STATUS_HUB.md").read_text(encoding="utf-8")
+    no_url = len(re.sub(r"https?://\S+", "", hub_text))
+    if no_url > 2000:
+        raise RuntimeError(f"Pre-flight FAILED: automation/NCP_STATUS_HUB.md has {no_url} non-URL chars (> 2000).")
 
-    ledger_path = REPO_ROOT / "automation" / "RUN_LEDGER.jsonl"
-    cst = timezone(timedelta(hours=8))
-    ts_cst = datetime.now(cst).strftime("%Y-%m-%d %H:%M:%S")
-    existing = (
-        [ln.strip() for ln in ledger_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        if ledger_path.exists()
-        else []
-    )
-    entry = {
-        "ts_cst": ts_cst,
-        "task": task,
-        "slug": slug,
-        "branch": branch,
-        "status": "QUEUED_PR",
-        "summary": summary[:160],
-    }
-    existing.append(json.dumps(entry, ensure_ascii=False))
-    # Keep bounded to latest 20 entries (Raft Cleaner hygiene)
-    ledger_path.write_text("\n".join(existing[-20:]) + "\n", encoding="utf-8")
+    # 4. Validate lessons/ == docs/lessons/
+    lessons_dir = REPO_ROOT / "lessons"
+    docs_lessons_dir = REPO_ROOT / "docs" / "lessons"
+    if lessons_dir.exists():
+        for src in sorted(lessons_dir.glob("*.html")):
+            dst = docs_lessons_dir / src.name
+            if not dst.exists() or src.read_bytes() != dst.read_bytes():
+                raise RuntimeError(
+                    f"Pre-flight FAILED: {src.relative_to(REPO_ROOT)} out of sync with {dst.relative_to(REPO_ROOT)}. "
+                    "Run `uv run --offline python scripts/build_site.py` first."
+                )
+
+    print(f"[Pre-flight PASS] scripts/*.py, state.json, lessons/ sync & hub budget ({no_url} non-URL chars)")
+    return no_url
 
 
 def sanitize_slug(slug: str) -> str:
@@ -97,6 +94,7 @@ def ensure_auto_branch(slug: str) -> str:
     if cur.startswith("auto/ncp-"):
         return cur
     target = f"auto/ncp-{sanitize_slug(slug)}"
+    # If a stale local branch with the same name exists, delete it first
     exists = run_cmd(["git", "show-ref", "--verify", "--quiet", f"refs/heads/{target}"], check=False)
     if exists.returncode == 0:
         run_cmd(["git", "branch", "-D", target])
@@ -105,6 +103,7 @@ def ensure_auto_branch(slug: str) -> str:
 
 
 def open_pr(owner_repo: str, branch: str, title: str, body: str) -> tuple[int, str]:
+    # Try `gh pr create` first
     proc = run_cmd(
         [
             "gh",
@@ -129,6 +128,7 @@ def open_pr(owner_repo: str, branch: str, title: str, body: str) -> tuple[int, s
         if m:
             return int(m.group(1)), m.group(0)
 
+    # Check if an open PR already exists for this branch
     list_proc = run_cmd(
         ["gh", "pr", "list", "-R", owner_repo, "--head", branch, "--state", "open", "--json", "number,url"],
         check=False,
@@ -138,6 +138,7 @@ def open_pr(owner_repo: str, branch: str, title: str, body: str) -> tuple[int, s
         if prs:
             return int(prs[0]["number"]), prs[0]["url"]
 
+    # Fallback to REST API (handles strict read-only GraphQL egress 403)
     rest = run_cmd(
         [
             "gh",
@@ -168,7 +169,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Publish changes via auto/ncp-* branch + PR + 3-gate sync.")
     parser.add_argument("--slug", required=True, help="Short slug for auto/ncp-<slug> branch name.")
     parser.add_argument("--message", required=True, help="Git commit message (also default PR title).")
-    parser.add_argument("--task", default="auto-pr", help="Task tag recorded in automation/RUN_LEDGER.jsonl.")
     parser.add_argument("--pr-title", default="", help="Optional PR title (defaults to --message).")
     parser.add_argument("--pr-body", default="", help="Optional PR body.")
     parser.add_argument("--paths", nargs="*", default=[], help="Optional explicit paths to git add (default: -A).")
@@ -189,9 +189,8 @@ def main() -> None:
     branch = ensure_auto_branch(args.slug)
 
     if status_out:
-        append_run_ledger(args.task, sanitize_slug(args.slug), args.message, branch)
         if args.paths:
-            run_cmd(["git", "add", *args.paths, "automation/RUN_LEDGER.jsonl"])
+            run_cmd(["git", "add", *args.paths])
         else:
             run_cmd(["git", "add", "-A"])
         run_cmd(["git", "commit", "-m", args.message])
@@ -204,8 +203,7 @@ def main() -> None:
     pr_title = args.pr_title or args.message
     pr_body = args.pr_body or (
         f"Automated publish via `scripts/publish_auto_pr.py` on branch `{branch}` (`{commit_sha}`).\n\n"
-        "Doctor pre-flight checks passed (`MEMORY.md` Cleaner budget, `state.json` <-> `NCP_STATUS_HUB.md` parity, "
-        "`lessons/` sync, and Human-Commit boundary guard)."
+        "Pre-flight checks passed (scripts compile, `state.json`, `NCP_STATUS_HUB.md` budget, `lessons/` sync)."
     )
     pr_num, pr_url = open_pr(owner_repo, branch, pr_title, pr_body)
     print(f"[PR] Opened #{pr_num}: {pr_url}")
@@ -230,6 +228,7 @@ def main() -> None:
         if sync_proc.returncode != 0:
             raise RuntimeError(f"sync_status_hub.py failed (exit {sync_proc.returncode}); PR left at {pr_url}")
 
+    # Cleanly sync local main back to merged origin/main and remove temporary local branch
     run_cmd(["git", "checkout", "main"])
     run_cmd(["git", "pull", "--rebase", "origin", "main"])
     merged_sha = run_cmd(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()

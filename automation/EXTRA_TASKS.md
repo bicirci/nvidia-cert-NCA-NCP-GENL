@@ -1,20 +1,19 @@
-# Extra Ad-Hoc Tasks & Human-Commit Handoff Queue（固定流程外任务与人工落印区）
+# Extra Ad-Hoc Tasks for Scheduled Automations（固定流程外的本轮额外操作队列）
 
-> **设计源自 Raft (`botiverse/raft-source`) 的 Agent-Draft + Human-Commit 与按需队列模式**：
-> - **`## Pending`**：你或上轮会话希望下一次定时任务在固定 SOP（`automation/workflows/*.md`）之外顺带执行的临时操作。支持标签 `[ncp-cmd-sync]`、`[ncp-daily-pregen]`、`[all]`。执行完后由 Automation 自动移入 `## Completed`。
-> - **`## Waiting on Human (Agent-Draft + Human-Commit)`**：超出自动化权限边界、必须由人类以自己身份落印的草案（如修改线上 Cron Trigger、修改 `.github/workflows/*.yml`、OAuth 授权）。完成后你删除或移入 `## Completed`。
+> **用途**：需要让下一次定时任务在**固定流程（`automation/workflows/*.md`）之外**顺带执行某项一次性/临时操作时，直接往下方 `## Pending` 添加一条即可，**无需修改定时任务 Prompt**。
+>
+> **标签约定**：
+> - `[ncp-cmd-sync]`：由下一次 `ncp-cmd-sync` 执行
+> - `[ncp-daily-pregen]`：由下一次 `ncp-daily-pregen` 执行
+> - `[all]`：由最先触发的任一定时任务认领执行
+>
+> **幂等规则**：任务执行完成后，Automation 必须把该条目从 `## Pending` 移入 `## Completed` 并附上北京时间与结果摘要，防止重复执行。
 
 ---
 
 ## Pending
 
 _None_
-
----
-
-## Waiting on Human (Agent-Draft + Human-Commit)
-
-- [2026-12-31 16:48 CST] **[Trigger UI 更新]** 将 `automation/AUTOMATION_RUNBOOK.md` 第三节中的两段极简 5 行 Prompt 复制覆盖至线上 `ncp-cmd-sync` 与 `ncp-daily-pregen` 定时任务（或新开交互会话调用 `/schedule` 确认更新）。
 
 ---
 
