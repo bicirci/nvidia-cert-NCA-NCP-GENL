@@ -12,16 +12,28 @@
   "pptx_backup_links": {
     "1.2": "https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view"
   },
-  "last_processed_cmd_id": "CMD-20261229-01",
+  "last_processed_cmd_id": "CMD-20261231-02",
   "processed_cmd_ids": [
     "CMD-INIT-20261229-00",
-    "CMD-20261229-01"
+    "CMD-20261229-01",
+    "CMD-20261231-01",
+    "CMD-20261231-02"
   ],
   "inbox_ack_recent": [
     {
+      "cmd_id": "CMD-20261231-02",
+      "status": "DONE",
+      "output": "完成根因审计(automation/INCIDENT_20261231_CMD01.md)、新增3门禁与Branch+PR流程、清除Canvas HiDPI Bug并重构6卡SVG图解"
+    },
+    {
+      "cmd_id": "CMD-20261231-01",
+      "status": "DONE",
+      "output": "升级6卡直觉图解规范并重构ROC/PR(0 canvas纯SVG)：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
+    },
+    {
       "cmd_id": "CMD-20261229-01",
       "status": "DONE",
-      "output": "已发布 3B1B ROC-AUC vs PR-AUC 交互图解：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
+      "output": "初版ROC/PR图解（已升级为6卡SVG）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
     },
     {
       "cmd_id": "CMD-INIT-20261229-00",

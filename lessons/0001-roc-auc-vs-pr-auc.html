@@ -1,303 +1,1110 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<!-- ncp-deploy-marker: CMD-20261231-01+CMD-20261231-02 v2-6card-svg -->
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3B1B 全流程交互图解：ROC-AUC vs. PR-AUC 崩溃之谜 · Ch 1.2</title>
+  <meta name="ncp-cmd-id" content="CMD-20261231-02" />
+  <meta name="ncp-lesson-version" content="v2-6card-svg-20261231" />
+  <title>6 卡直觉图解：ROC-AUC 与 PR-AUC 到底在算什么？ · Ch 1.2</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f6f8f5;
       --surface: #ffffff;
       --surface-2: #f1f5f9;
+      --surface-3: #e8eef4;
       --text: #0f172a;
       --muted: #475569;
-      --border: #cbd5e1;
-      --accent: #65a30d;
-      --cyan: #0284c7;
-      --coral: #e11d48;
-      --amber: #d97706;
-      --emerald: #059669;
-      --purple: #7c3aed;
-      --canvas-bg: #ffffff;
-      --grid: rgba(15, 23, 42, 0.08);
+      --subtle: #64748b;
+      --border: #dde5ee;
+      --accent: #558b00;
+      --accent-bright: #76b900;
+      --accent-soft: #eef7df;
+      --pos: #dc2626;
+      --pos-soft: #fef2f2;
+      --pos-border: #fecaca;
+      --neg: #0284c7;
+      --neg-soft: #f0f9ff;
+      --neg-border: #bae6fd;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --purple: #6d28d9;
+      --purple-soft: #f5f3ff;
+      --grid: #e2e8f0;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     }
     html.dark {
-      --bg: #080d1a;
-      --surface: #0f172a;
+      --bg: #0b1120;
+      --surface: #111827;
       --surface-2: #1e293b;
+      --surface-3: #273449;
       --text: #f1f5f9;
-      --muted: #94a3b8;
+      --muted: #cbd5e1;
+      --subtle: #94a3b8;
       --border: #263349;
       --accent: #8cd600;
-      --cyan: #38bdf8;
-      --coral: #fb7185;
-      --amber: #fbbf24;
-      --emerald: #34d399;
-      --purple: #a78bfa;
-      --canvas-bg: #0b1224;
-      --grid: rgba(148, 163, 184, 0.12);
+      --accent-bright: #a3e635;
+      --accent-soft: rgba(140, 214, 0, 0.14);
+      --pos: #fb7185;
+      --pos-soft: rgba(251, 113, 133, 0.14);
+      --pos-border: rgba(251, 113, 133, 0.4);
+      --neg: #38bdf8;
+      --neg-soft: rgba(56, 189, 248, 0.14);
+      --neg-border: rgba(56, 189, 248, 0.4);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.4);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.4);
+      --purple: #c4b5fd;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --grid: #273449;
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
     }
+
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0; padding: 0;
       background: var(--bg); color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      line-height: 1.6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
     }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Topbar */
     .topbar {
       position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
       backdrop-filter: blur(12px);
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
       border-bottom: 1px solid var(--border);
-      padding: 0.65rem 1rem;
-      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
+      padding: 0.6rem 0.95rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
     }
-    .brand { font-weight: 700; font-size: 0.92rem; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 0.45rem; }
-    .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+    .brand { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent-bright); flex-shrink: 0; }
+    .top-actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
     .btn {
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      padding: 0.38rem 0.72rem; border-radius: 0.5rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
+      padding: 0.36rem 0.7rem; border-radius: 0.55rem;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; line-height: 1.2;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .btn:hover { border-color: var(--accent); }
-    .btn-primary { background: var(--accent); color: #080d1a; border-color: var(--accent); }
-    .btn-active { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-color: var(--accent); color: var(--text); }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 1rem 0.85rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 0.9rem; padding: 1.05rem 1.15rem;
+    .btn:hover { border-color: var(--accent); text-decoration: none; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--accent-bright); border-color: var(--accent-bright); color: #0f172a; }
+    .btn-primary:hover { filter: brightness(0.95); }
+    .btn-active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* Wrapper */
+    .shell { max-width: 920px; margin: 0 auto; padding: 0.95rem 0.85rem 3.5rem; }
+
+    /* Story Navigation Strip */
+    .nav-strip {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 0.9rem;
+      padding: 0.7rem 0.85rem; margin-bottom: 1rem; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 0.6rem;
     }
-    .pill {
-      display: inline-block; font-size: 0.72rem; font-weight: 700;
-      padding: 0.15rem 0.55rem; border-radius: 999px;
-      background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent);
+    .nav-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .step-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .tab-pill {
+      padding: 0.3rem 0.62rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+      cursor: pointer; white-space: nowrap;
     }
-    h1 { font-size: 1.35rem; margin: 0.45rem 0 0.3rem; line-height: 1.3; }
-    h2 { font-size: 1.02rem; margin: 0 0 0.55rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-    .muted { color: var(--muted); font-size: 0.86rem; }
-    .delta-box {
-      margin-top: 0.65rem; padding: 0.7rem 0.9rem; border-radius: 0.65rem;
-      background: var(--surface-2); border-left: 4px solid var(--accent); font-size: 0.86rem;
+    .tab-pill.active { background: var(--accent-bright); border-color: var(--accent-bright); color: #0f172a; }
+    .tab-pill.done { border-color: var(--ok-border); color: var(--ok); background: var(--ok-soft); }
+    .tab-pill.playground-tab { border-style: dashed; }
+    .progress-track { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent-bright); width: 16.6%; transition: width 0.25s ease; }
+
+    /* Storyboard Cards */
+    .story-card {
+      display: none;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 1.05rem;
+      padding: 1.35rem 1.25rem; box-shadow: var(--shadow); margin-bottom: 1rem;
+      animation: cardIn 0.22s ease;
     }
-    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; align-items: center; }
-    .ctrl-group { display: flex; flex-direction: column; gap: 0.35rem; }
-    .ctrl-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; font-weight: 600; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .presets { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
-    canvas { width: 100%; display: block; border-radius: 0.65rem; border: 1px solid var(--border); background: var(--canvas-bg); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-    .cm-grid { display: grid; grid-template-columns: 78px 1fr 1fr; gap: 0.45rem; text-align: center; font-size: 0.82rem; align-items: stretch; }
-    .cm-head { font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center; padding: 0.3rem; }
+    .story-card.active, body.show-all .story-card { display: block; }
+    @keyframes cardIn { from { transform: translateY(4px); } to { transform: translateY(0); } }
+
+    .card-kicker {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.74rem; font-weight: 800; letter-spacing: 0.02em;
+      padding: 0.2rem 0.62rem; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .card-title { font-size: 1.42rem; line-height: 1.32; margin: 0.6rem 0 0.4rem; }
+    .card-lead { font-size: 0.98rem; color: var(--muted); margin: 0 0 1rem; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .subtle { color: var(--subtle); font-size: 0.8rem; }
+
+    .callout {
+      border-radius: 0.75rem; padding: 0.85rem 1rem;
+      background: var(--surface-2); border-left: 4px solid var(--accent-bright);
+      font-size: 0.9rem; margin: 0.85rem 0;
+    }
+    .callout-warn { background: var(--warn-soft); border-left-color: var(--warn); }
+    .callout-ok { background: var(--ok-soft); border-left-color: var(--ok); }
+    .callout-pos { background: var(--pos-soft); border-left-color: var(--pos); }
+    .callout-neg { background: var(--neg-soft); border-left-color: var(--neg); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: stretch; }
+    .mini-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 0.8rem;
+      padding: 0.9rem 0.95rem; display: flex; flex-direction: column; gap: 0.35rem;
+    }
+    .mini-box h3 { margin: 0; font-size: 0.96rem; }
+    .mini-box p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+
+    /* Card 2: 2x2 Matrix & Denominator Groups */
+    .cm-board {
+      display: grid; grid-template-columns: 76px 1fr 1fr; gap: 0.5rem;
+      margin: 0.8rem 0; align-items: stretch;
+    }
+    .cm-head {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      font-size: 0.8rem; font-weight: 700; color: var(--subtle); padding: 0.3rem;
+    }
     .cm-cell {
-      border-radius: 0.65rem; padding: 0.6rem 0.45rem; border: 1px solid var(--border);
-      display: flex; flex-direction: column; justify-content: center; gap: 0.15rem;
+      border-radius: 0.8rem; padding: 0.78rem 0.65rem; text-align: center;
+      border: 2px solid var(--border); display: flex; flex-direction: column; gap: 0.18rem; justify-content: center;
     }
-    .cm-val { font-size: 1.25rem; font-weight: 800; }
-    .cm-tp { background: color-mix(in srgb, var(--emerald) 16%, var(--surface)); border-color: color-mix(in srgb, var(--emerald) 45%, var(--border)); }
-    .cm-fn { background: color-mix(in srgb, var(--coral) 18%, var(--surface)); border-color: color-mix(in srgb, var(--coral) 50%, var(--border)); }
-    .cm-fp { background: color-mix(in srgb, var(--amber) 16%, var(--surface)); border-color: color-mix(in srgb, var(--amber) 45%, var(--border)); }
-    .cm-tn { background: color-mix(in srgb, var(--cyan) 14%, var(--surface)); border-color: color-mix(in srgb, var(--cyan) 45%, var(--border)); }
-    .metric-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
-    .metric-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.6rem 0.75rem; }
-    .metric-label { font-size: 0.75rem; color: var(--muted); }
-    .metric-num { font-size: 1.15rem; font-weight: 800; margin: 0.12rem 0; }
-    .metric-formula { font-size: 0.74rem; color: var(--muted); word-break: break-all; }
-    .auc-banner { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; font-size: 0.85rem; }
-    .auc-chip { padding: 0.25rem 0.65rem; border-radius: 0.5rem; font-weight: 700; border: 1px solid var(--border); }
-    .alert-collapse {
-      margin-top: 0.65rem; padding: 0.65rem 0.85rem; border-radius: 0.65rem;
-      background: color-mix(in srgb, var(--coral) 14%, var(--surface));
-      border: 1px solid color-mix(in srgb, var(--coral) 45%, var(--border));
-      font-size: 0.84rem;
+    .cm-cell strong { font-size: 1.05rem; }
+    .cm-cell span { font-size: 0.8rem; }
+    .c-tp { background: var(--ok-soft); border-color: var(--ok-border); }
+    .c-fn { background: var(--pos-soft); border-color: var(--pos-border); }
+    .c-fp { background: var(--warn-soft); border-color: var(--warn-border); }
+    .c-tn { background: var(--neg-soft); border-color: var(--neg-border); }
+
+    .denom-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; margin-top: 0.75rem; }
+    .denom-card {
+      border-radius: 0.75rem; padding: 0.75rem 0.8rem; border: 1.5px solid var(--border);
+      background: var(--surface); font-size: 0.83rem;
     }
-    .legend { display: flex; gap: 0.85rem; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 0.45rem; }
-    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.3rem; vertical-align: middle; }
+    .denom-card .formula { font-weight: 800; font-size: 0.88rem; margin: 0.25rem 0; }
+    .d-green { border-color: var(--ok); background: var(--ok-soft); }
+    .d-blue { border-color: var(--neg); background: var(--neg-soft); }
+    .d-amber { border-color: var(--warn); background: var(--warn-soft); }
+
+    .dilute-strip {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 0.8rem;
+    }
+    .bar-row { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; margin: 0.3rem 0; }
+    .bar-track { flex: 1; height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Card 3: Toy 8-sample strip */
+    .toy-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      flex-wrap: wrap; margin: 0.75rem 0;
+    }
+    .sample-row {
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem;
+      margin: 0.65rem 0;
+    }
+    .sample-chip {
+      border: 1.5px solid var(--border); border-radius: 0.65rem; padding: 0.42rem 0.2rem;
+      text-align: center; background: var(--surface-2); font-size: 0.74rem;
+      cursor: pointer; transition: transform 0.12s, border-color 0.12s, opacity 0.15s;
+    }
+    .sample-chip.pos { border-color: var(--pos-border); background: var(--pos-soft); }
+    .sample-chip.neg { border-color: var(--neg-border); background: var(--neg-soft); }
+    .sample-chip.passed { box-shadow: inset 0 -3px 0 var(--accent-bright); }
+    .sample-chip.current { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-bright) 35%, transparent); }
+    .sample-chip.future { opacity: 0.45; }
+    .sample-score { font-weight: 800; font-size: 0.82rem; display: block; }
+    .step-status {
+      padding: 0.65rem 0.85rem; border-radius: 0.7rem; background: var(--surface-2);
+      border: 1px solid var(--border); font-size: 0.86rem; margin-bottom: 0.8rem;
+    }
+
+    /* Aligned SVG chart cards */
+    .chart-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 0.85rem;
+      padding: 0.8rem 0.8rem 0.7rem;
+      display: flex; flex-direction: column; height: 100%;
+    }
+    .chart-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.45rem;
+      min-height: 2.1rem; margin-bottom: 0.45rem;
+    }
+    .chart-head-title { font-size: 0.9rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+    .chip {
+      font-size: 0.74rem; font-weight: 800; padding: 0.18rem 0.5rem;
+      border-radius: 999px; border: 1px solid var(--border); background: var(--surface); white-space: nowrap;
+    }
+    .svg-frame { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 0.65rem; overflow: hidden; }
+    .svg-frame svg { display: block; width: 100%; height: auto; }
+    .chart-foot { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--muted); }
+
+    /* Card 4: Empirical band */
+    .band-bar {
+      display: grid; grid-template-columns: 1fr 1.1fr 1.5fr 1.1fr 0.8fr;
+      border-radius: 0.65rem; overflow: hidden; border: 1px solid var(--border);
+      margin: 0.7rem 0 0.35rem; font-size: 0.74rem; font-weight: 700; text-align: center;
+    }
+    .band-seg { padding: 0.55rem 0.25rem; display: flex; flex-direction: column; gap: 0.1rem; justify-content: center; }
+
+    /* Card 5: Metaphor legend */
+    .meta-pill {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.28rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface-2);
+    }
+    .swatch { width: 12px; height: 4px; border-radius: 2px; display: inline-block; }
+
+    /* Card 6: Warning cards */
+    .warn-card {
+      border-radius: 0.85rem; padding: 0.95rem 1rem; border: 1.5px solid var(--border);
+      background: var(--surface-2); display: flex; flex-direction: column; gap: 0.35rem;
+    }
+    .warn-num {
+      width: 26px; height: 26px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;
+      display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .closing-quote {
+      margin-top: 1rem; padding: 0.95rem 1.05rem; border-radius: 0.85rem;
+      background: var(--accent-soft); border: 1.5px solid var(--accent-bright);
+      font-size: 0.96rem; font-weight: 700; text-align: center;
+    }
+
+    /* Playground */
+    .pg-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; margin: 0.7rem 0; }
+    .ctrl-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.7rem 0.85rem; }
+    .ctrl-head { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.3rem; }
+    input[type="range"] { width: 100%; accent-color: var(--accent-bright); cursor: pointer; }
+    .metric-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    .metric-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 0.65rem; padding: 0.55rem 0.65rem; }
+    .metric-label { font-size: 0.73rem; color: var(--subtle); }
+    .metric-val { font-size: 1.12rem; font-weight: 800; margin: 0.08rem 0; }
+    .metric-sub { font-size: 0.72rem; color: var(--subtle); word-break: break-all; }
+
+    /* Bottom pager */
+    .pager {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+      margin-top: 0.8rem;
+    }
+    body.show-all .pager { display: none; }
+
+    @media (max-width: 720px) {
+      .card-title { font-size: 1.24rem; }
+      .story-card { padding: 1.05rem 0.9rem; }
+      .grid-2, .grid-3, .denom-grid, .dilute-strip, .pg-controls { grid-template-columns: 1fr; }
+      .sample-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .cm-board { grid-template-columns: 60px 1fr 1fr; font-size: 0.82rem; }
+      .band-bar { grid-template-columns: 1fr; text-align: left; }
+      .band-seg { flex-direction: row; justify-content: space-between; padding: 0.42rem 0.7rem; }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="../index.html"><span class="dot"></span>3B1B 全流程交互图解 · Ch 1.2</a>
-    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+    <a class="brand" href="../index.html"><span class="brand-dot"></span>6 卡直觉图解 · ROC-AUC vs PR-AUC</a>
+    <div class="top-actions">
       <a class="btn" href="../tutorials/ch01-02-model-validation-metrics.html">📖 教程</a>
       <a class="btn" href="../slides/ch01-02.html">📊 PPT</a>
       <a class="btn" href="../flashcards/ch01-02.html">🃏 闪卡</a>
-      <button id="theme-btn" class="btn" onclick="toggleTheme()">☀️ 亮色</button>
+      <button id="mode-btn" class="btn" onclick="toggleShowAll()">展开全部</button>
+      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- Hero & Delta Anchor -->
-    <section class="card">
-      <span class="pill">Embodied AI 具身智能主线 · 10,000 帧机械臂碰撞预警仿真</span>
-      <h1>ROC-AUC vs. PR-AUC：亲眼见证「极端类别不平衡」如何让 PR-AUC 崩溃</h1>
-      <p class="muted" style="margin:0;">
-        同一套视觉碰撞预警模型（正负类得分分布完全不变），拖动<strong>决策阈值（Threshold τ）</strong>与<strong>正类比例（Positive Rate）</strong>，观察 1D 得分分布 → 2×2 混淆矩阵 → ROC / PR 双曲线的完整因果联动。
+  <main class="shell" id="story-root">
+    <!-- Navigation Strip -->
+    <nav class="nav-strip" aria-label="故事板导航">
+      <div class="nav-top">
+        <div class="step-tabs" id="step-tabs"></div>
+        <span id="step-label" class="subtle mono">Card 1 / 6</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </nav>
+
+    <!-- ================= CARD 1: HOOK & INTUITION ================= -->
+    <section class="story-card active" data-step="0">
+      <span class="card-kicker">CARD 1 / 6 · 钩子与直觉（Hook &amp; Intuition）</span>
+      <h1 class="card-title">ROC-AUC 和 PR-AUC 到底在算什么？</h1>
+      <p class="card-lead">
+        先别碰公式！记住一句话：<strong>它们不是在考模型“这一刀猜对几个”，而是在考“能不能把真危险排在真安全前面——以及拉响警报时靠不靠谱”。</strong>
       </p>
-      <div class="delta-box">
-        <strong>增量公式（Delta Anchor · 准则 2）：</strong>
-        <code>PR-AUC = ROC-AUC + [把分母受庞大 TN 稀释的 FPR，换回只看真实报警质量的 Precision]</code><br/>
-        <span class="muted">先点下方「极端罕见故障 (0.3%)」，再点「▶ 自动扫描阈值」，3 秒看懂为什么 <strong>ROC-AUC 稳如泰山 (0.947)</strong> 时，真实产线报警其实已经崩溃！</span>
+
+      <div class="grid-2">
+        <div class="mini-box" style="border-top:3px solid var(--neg);">
+          <h3>日常生活比喻：机场安检员</h3>
+          <p>
+            与其只问“今天安检线放哪儿拦住几个人”，我们更想知道安检员有没有<strong>火眼金睛</strong>：不管把警报调松还是调紧，他能不能总是把真正带违禁品的人，排在普通乘客前面？
+          </p>
+        </div>
+        <div class="mini-box" style="border-top:3px solid var(--pos);">
+          <h3>具身智能比喻：机械臂防撞哨兵</h3>
+          <p>
+            产线机械臂每秒看摄像头给每帧打“碰撞风险分”（0~1）。<strong>ROC 问</strong>：“真危险抓得多不多，好画面误停少不少？”；<strong>PR 问</strong>：“只要它喊‘要撞啦！’，里面真撞的到底占几成？”
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>增量锚点（Delta Anchor · 新知识 = 老知识 + 新变化）：</strong><br/>
+        • <code>ROC-AUC = 单阈值 TPR / FPR + [扫遍所有阈值看全局排序能力]</code><br/>
+        • <code>PR-AUC&nbsp; = ROC-AUC + [换掉被海量安全帧稀释的 FPR，改盯报警纯度 Precision]</code>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong>热点倒挖（为什么 2026 具身机器人常在这里翻车？）：</strong>
+        很多 VLA / 视觉防撞模型线下报告 <strong>ROC-AUC = 0.95</strong>，工程师欢欣鼓舞上线后却发现机械臂<strong>每喊 20 次急停有 19 次是虚惊</strong>！翻完下面 5 张卡片，你会自己一眼看穿谜底。
       </div>
     </section>
 
-    <!-- Interactive Controls -->
-    <section class="card" style="display:flex;flex-direction:column;gap:0.85rem;">
-      <div class="presets">
-        <span class="muted" style="font-weight:700;">一键切换具身场景：</span>
-        <button class="btn preset-btn" data-pos="50" onclick="applyPreset(50)">均衡实验室 (50%)</button>
-        <button class="btn preset-btn" data-pos="2" onclick="applyPreset(2)">产线碰撞预警 (2%)</button>
-        <button class="btn preset-btn" data-pos="0.3" onclick="applyPreset(0.3)">极端罕见故障 (0.3%)</button>
-        <button id="sweep-btn" class="btn btn-primary" style="margin-left:auto;" onclick="toggleSweep()">▶ 自动扫描阈值 (Sweep τ)</button>
+    <!-- ================= CARD 2: BUILDING BLOCKS ================= -->
+    <section class="story-card" data-step="1">
+      <span class="card-kicker">CARD 2 / 6 · 积木拆解（Building Blocks）</span>
+      <h2 class="card-title">2×2 四宫格：为什么 ROC 不怕不平衡，PR 却会崩？</h2>
+      <p class="card-lead">
+        所有曲线都由下面 4 个格子拼出来。<strong>秒记口诀：第 2 个字母看模型喊了啥（P=喊危险，N=喊安全），第 1 个字母看它喊对了没（T=对，F=错）。</strong>
+      </p>
+
+      <div class="cm-board">
+        <div class="cm-head"></div>
+        <div class="cm-head">模型喊：碰撞<br/>(Pred = 1)</div>
+        <div class="cm-head">模型喊：安全<br/>(Pred = 0)</div>
+
+        <div class="cm-head">真实：<br/>碰撞 (1)</div>
+        <div class="cm-cell c-tp">
+          <strong>TP · 真正例</strong>
+          <span>True Positive · 成功刹停避险</span>
+        </div>
+        <div class="cm-cell c-fn">
+          <strong>FN · 假负例（漏报）</strong>
+          <span>False Negative · 没喊，撞毁！</span>
+        </div>
+
+        <div class="cm-head">真实：<br/>安全 (0)</div>
+        <div class="cm-cell c-fp">
+          <strong>FP · 假正例（误报）</strong>
+          <span>False Positive · 虚惊一场白停机</span>
+        </div>
+        <div class="cm-cell c-tn">
+          <strong>TN · 真负例</strong>
+          <span>True Negative · 平安放行</span>
+        </div>
       </div>
-      <div class="controls">
-        <div class="ctrl-group">
+
+      <div class="denom-grid">
+        <div class="denom-card d-green">
+          <strong style="color:var(--ok);">绿框 · 只盯真实碰撞群</strong>
+          <div class="formula mono">TPR / Recall = TP / (TP + FN)</div>
+          <div class="muted">问：“所有<strong>真危险</strong>里抓住了几成？”<br/>ROC 纵轴 &amp; PR 横轴</div>
+        </div>
+        <div class="denom-card d-blue">
+          <strong style="color:var(--neg);">蓝框 · 只盯真实安全群</strong>
+          <div class="formula mono">FPR = FP / (FP + TN)</div>
+          <div class="muted">问：“所有<strong>真安全</strong>里误伤了几成？”<br/>ROC 横轴</div>
+        </div>
+        <div class="denom-card d-amber">
+          <strong style="color:var(--warn);">琥珀框 · 只盯拉响警报群</strong>
+          <div class="formula mono">Precision = TP / (TP + FP)</div>
+          <div class="muted">问：“所有<strong>报警</strong>里真危险占几成？”<br/>PR 纵轴</div>
+        </div>
+      </div>
+
+      <div class="callout callout-neg">
+        <strong>核心洞察：「各自只盯一群人，所以能独立变化！」</strong><br/>
+        把产线安全画面扩充 <strong>100 倍</strong>（碰撞帧数量不变）时：<code>TN</code> 和 <code>FP</code> 会<strong>同比例暴涨 100 倍</strong>！
+      </div>
+
+      <div class="dilute-strip">
+        <div class="mini-box">
+          <h3>ROC 视角（蓝框 FPR）：纹丝不动</h3>
+          <div class="bar-row"><span class="mono" style="width:72px;white-space:nowrap;">均衡</span><div class="bar-track"><div class="bar-fill" style="width:10%;background:var(--neg);"></div></div><span class="mono">10/100 = 10%</span></div>
+          <div class="bar-row"><span class="mono" style="width:72px;white-space:nowrap;">×100 安全</span><div class="bar-track"><div class="bar-fill" style="width:10%;background:var(--neg);"></div></div><span class="mono">1k/10k = 10%</span></div>
+          <p>分子分母同时 ×100 约分抵消，ROC 根本察觉不到误报泛滥！</p>
+        </div>
+        <div class="mini-box">
+          <h3>PR 视角（琥珀框 Precision）：瞬间塌陷</h3>
+          <div class="bar-row"><span class="mono" style="width:72px;white-space:nowrap;">均衡</span><div class="bar-track"><div class="bar-fill" style="width:88%;background:var(--ok);"></div></div><span class="mono">80/(80+10)=89%</span></div>
+          <div class="bar-row"><span class="mono" style="width:72px;white-space:nowrap;">×100 安全</span><div class="bar-track"><div class="bar-fill" style="width:7.4%;background:var(--pos);"></div></div><span class="mono">80/(80+1k)=7%</span></div>
+          <p><code>TP</code> 没涨，误报 <code>FP</code> 暴涨 100 倍，报警瞬间被假警报淹没！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CARD 3: CONCRETE TOY WALKTHROUGH ================= -->
+    <section class="story-card" data-step="2">
+      <span class="card-kicker">CARD 3 / 6 · 迷你样本手走（Concrete Toy Walkthrough）</span>
+      <h2 class="card-title">8 帧机械臂画面，手把手画出整条 ROC 与 PR</h2>
+      <p class="card-lead">
+        规则超简单：把样本按风险分从高到低排好队，把警报线 <strong>τ</strong> 从高往低扫——<strong>每跨过一个样本就冒出一个点：碰到 <span style="color:var(--pos);font-weight:700;">🔴 真碰撞</span> 就往上走一格，碰到 <span style="color:var(--neg);font-weight:700;">🔵 真安全</span> 就往右走一格（ROC）。</strong>
+      </p>
+
+      <div class="toy-toolbar">
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+          <button class="btn" id="toy-prev" onclick="stepToy(-1)">◀ 上一步</button>
+          <button class="btn btn-primary" id="toy-next" onclick="stepToy(1)">下一步 ▶</button>
+          <button class="btn" id="toy-play" onclick="playToy()">▶ 从头走 8 步</button>
+        </div>
+        <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+          <span class="subtle">比例对比：</span>
+          <button class="btn btn-active" id="btn-bal" onclick="setToyMult(1)">均衡 4危 : 4安 (50%)</button>
+          <button class="btn" id="btn-rare" onclick="setToyMult(100)">产线 4危 : 400安 (1%)</button>
+        </div>
+      </div>
+
+      <div class="sample-row" id="toy-samples"></div>
+      <div class="step-status" id="toy-status"></div>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">ROC 阶梯（FPR vs. TPR）</span>
+            <span class="chip mono" id="toy-roc-chip" style="color:var(--neg);">ROC-AUC = 0.813</span>
+          </div>
+          <div class="svg-frame" id="toy-roc-svg"></div>
+          <p class="chart-foot" id="toy-roc-note">红帧 ↑ 升 0.25；蓝帧 → 右移 0.25。切到「4危:400安」看看它动不动！</p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">PR 折线（Recall vs. Precision）</span>
+            <span class="chip mono" id="toy-pr-chip" style="color:var(--pos);">AP = 0.854</span>
+          </div>
+          <div class="svg-frame" id="toy-pr-svg"></div>
+          <p class="chart-foot" id="toy-pr-note">每放进蓝帧（误报），Precision 就往下掉。切到「4危:400安」看它跳水！</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>为什么要扫遍所有阈值 τ，而不是只测 0.5？</strong>
+        因为不同客户容忍度不同：今天产线设 <code>τ = 0.5</code>，明天易碎品车间要求“宁可错停不可撞毁”把线降到 <code>τ = 0.3</code>。扫遍全部 8 个切点，才能看透模型<strong>本身的区分实力</strong>，不被单一阈值蒙蔽。
+      </div>
+    </section>
+
+    <!-- ================= CARD 4: CORE METRIC & DUAL ANGLES ================= -->
+    <section class="story-card" data-step="3">
+      <span class="card-kicker">CARD 4 / 6 · 核心面积与双重视角（Dual Intuition）</span>
+      <h2 class="card-title">面积 0.813 除了“曲线下面积”，还有什么人话解释？</h2>
+      <p class="card-lead">
+        记住 <strong>ROC-AUC 的第二个直觉视角</strong>：<strong>从数据里闭眼抓 1 帧真碰撞 + 1 帧真安全，问模型“谁更危险？”——模型答对的概率，不多不少正好等于 ROC-AUC！</strong>
+      </p>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">视角一：曲线下的阴影面积</span>
+            <span class="chip mono" style="color:var(--neg);">Area = 13/16 = 0.813</span>
+          </div>
+          <div class="svg-frame" id="c4-area-svg"></div>
+          <p class="chart-foot">4 份宽度各 0.25 的竖条面积相加：<code>(0.50 + 0.75 + 1.00 + 1.00) × 0.25 = 0.8125</code></p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">视角二：4×4 随机配对胜率矩阵</span>
+            <span class="chip mono" style="color:var(--ok);">赢 13 / 16 = 81.3%</span>
+          </div>
+          <div class="svg-frame" id="c4-pair-svg"></div>
+          <p class="chart-foot">只有红帧得分 &lt; 蓝帧的 3 个格打 ❌（0.57 vs 0.68；0.36 vs 0.68 / 0.45）——正好缺掉左上那 3 小格面积！</p>
+        </div>
+      </div>
+
+      <h3 style="font-size:0.95rem;margin:1rem 0 0.2rem;">ROC-AUC 经验读数速查带（Empirical Reading Bands）</h3>
+      <div class="band-bar">
+        <div class="band-seg" style="background:var(--surface-3);color:var(--muted);"><span>0.50</span><span>抛硬币瞎猜</span></div>
+        <div class="band-seg" style="background:var(--warn-soft);color:var(--warn);"><span>0.60–0.70</span><span>勉强有弱信号</span></div>
+        <div class="band-seg" style="background:var(--neg-soft);color:var(--neg);"><span>0.70–0.90</span><span>靠谱可用模型</span></div>
+        <div class="band-seg" style="background:var(--ok-soft);color:var(--ok);"><span>0.90–0.99</span><span>极强 (先查泄露!)</span></div>
+        <div class="band-seg" style="background:var(--pos-soft);color:var(--pos);"><span>1.00</span><span>高度怀疑泄露!</span></div>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong>PR-AUC（Average Precision, AP）的重要区别：它的及格线不是 0.50！</strong><br/>
+        PR-AUC 的瞎猜基线等于<strong>正类占比 π</strong>：均衡 50% 时瞎猜得 <strong>0.50</strong>；但罕见故障 0.3% 时，瞎猜只有 <strong>0.003</strong>！所以判断 AP 强不强，要看它<strong>比 π 高出多少倍</strong>（例如 0.003 → 0.35 已经提升了 116 倍）。
+      </div>
+    </section>
+
+    <!-- ================= CARD 5: SIDE-BY-SIDE COMPARISON & METAPHORS ================= -->
+    <section class="story-card" data-step="4">
+      <span class="card-kicker">CARD 5 / 6 · 同台对比与三字绰号（Comparison &amp; Metaphors）</span>
+      <h2 class="card-title">三位门卫同台竞技：抛硬币 vs 老门卫 vs 火眼金睛</h2>
+      <p class="card-lead">
+        把三种水平画在<strong>同一张图</strong>上，一眼认清好坏！再点一下右边按钮切到 <strong>「罕见故障 0.3%」</strong>，亲眼看“老门卫”在 PR 面板里暴露原型。
+      </p>
+
+      <div class="toy-toolbar">
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;">
+          <span class="meta-pill"><i class="swatch" style="background:var(--subtle);"></i>抛硬币（Random）</span>
+          <span class="meta-pill"><i class="swatch" style="background:var(--neg);"></i>老门卫（Good）</span>
+          <span class="meta-pill"><i class="swatch" style="background:var(--ok);"></i>火眼金睛（Perfect）</span>
+        </div>
+        <div style="display:flex;gap:0.35rem;">
+          <button class="btn btn-active" id="c5-bal" onclick="setC5Pi(0.5)">均衡 50%</button>
+          <button class="btn" id="c5-rare" onclick="setC5Pi(0.003)">极端罕见 0.3%</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">ROC 曲线（越贴左上角越神）</span>
+            <span class="chip mono" id="c5-roc-chip" style="color:var(--neg);">老门卫 AUC = 0.947</span>
+          </div>
+          <div class="svg-frame" id="c5-roc-svg"></div>
+          <p class="chart-foot" id="c5-roc-note">三条线从 50% 切到 0.3% <strong>一像素都不动</strong>！</p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">PR 曲线（越贴右上角越神）</span>
+            <span class="chip mono" id="c5-pr-chip" style="color:var(--pos);">老门卫 AUC = 0.948</span>
+          </div>
+          <div class="svg-frame" id="c5-pr-svg"></div>
+          <p class="chart-foot" id="c5-pr-note">均衡时老门卫跟 ROC 一样漂亮；切到 0.3% 立刻暴露塌陷！</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:0.85rem;">
+        <div class="mini-box">
+          <h3>抛硬币（Random）</h3>
+          <p>闭眼乱猜。ROC 死贴对角线 <code>0.50</code>；PR 死贴水平地板 <code>π</code>。</p>
+        </div>
+        <div class="mini-box">
+          <h3>老门卫（Good）</h3>
+          <p>经验丰富但偶有看走眼。多数真危险排在前面，均衡时好用，极稀缺时误报偏多。</p>
+        </div>
+        <div class="mini-box">
+          <h3>火眼金睛（Perfect）</h3>
+          <p>所有危险分 &gt; 所有安全分。ROC 直冲左上 <code>1.00</code>，PR 贴顶右上 <code>1.00</code>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CARD 6: USAGE & PITFALLS ================= -->
+    <section class="story-card" data-step="5">
+      <span class="card-kicker">CARD 6 / 6 · 实战陷阱与收尾口诀（Usage &amp; Pitfalls）</span>
+      <h2 class="card-title">考场与真机上线最容易踩的 3 个大坑</h2>
+      <p class="card-lead">
+        记住这三条避坑铁律，遇到 <strong>NCA 1.5 / 2.2</strong> 和 <strong>NCP D06 / D10</strong> 评估题就能秒排干扰项。
+      </p>
+
+      <div class="grid-3">
+        <div class="warn-card" style="border-color:var(--pos-border);background:var(--pos-soft);">
+          <span class="warn-num" style="background:var(--pos);">1</span>
+          <h3 style="margin:0.2rem 0 0;font-size:0.96rem;">别被「99% 准确率」骗了</h3>
+          <p class="muted" style="margin:0;">
+            98:2 产线里，“永远喊安全”也有 <strong>98% Accuracy</strong>，但 <code>Recall = 0%</code> 直接撞毁机械臂。不平衡分类必须拆看 <strong>TP/FP/FN/Recall/F1</strong>。
+          </p>
+        </div>
+        <div class="warn-card" style="border-color:var(--warn-border);background:var(--warn-soft);">
+          <span class="warn-num" style="background:var(--warn);">2</span>
+          <h3 style="margin:0.2rem 0 0;font-size:0.96rem;">高 AUC ≠ 校准好的阈值</h3>
+          <p class="muted" style="margin:0;">
+            AUC 只看<strong>先后排名</strong>！把模型所有输出分乘以 <code>0.1</code>，AUC 一点不变；但如果线上仍按 <code>τ = 0.5</code> 报警就会<strong>一条都报不出来</strong>。上线必做阈值调优与概率校准（Calibration）。
+          </p>
+        </div>
+        <div class="warn-card" style="border-color:var(--neg-border);background:var(--neg-soft);">
+          <span class="warn-num" style="background:var(--neg);">3</span>
+          <h3 style="margin:0.2rem 0 0;font-size:0.96rem;">极端不平衡必配 PR-AUC</h3>
+          <p class="muted" style="margin:0;">
+            正类 &lt; 5% 时，海量 <code>TN</code> 稀释了 <code>FPR</code>，<strong>ROC-AUC 0.947</strong> 可能掩盖 95% 都是误报的惨剧。此时必须同时报告 <strong>PR-AUC（AP）</strong> 与真实报警精确率。
+          </p>
+        </div>
+      </div>
+
+      <div class="callout callout-ok" style="margin-top:0.95rem;">
+        <strong>参考锚点与后续衔接（权威溯源）：</strong><br/>
+        • 官方考纲：<code>NCA-GENL 1.5</code>（交叉验证与模型比较）、<code>2.2</code>（统计指标）→ 直通 <code>NCP D06</code>（RAG/LLM 评估）与 <code>D10</code>（<code>NeMo Guardrails</code> 越狱漏报 vs. 误拦）。<br/>
+        • 已读完 6 卡核心故事？点击下方 <strong>「自由实验台 →」</strong> 可亲手拖动 10,000 帧高斯仿真的阈值与比例滑块验证直觉！
+      </div>
+
+      <div class="closing-quote">
+        收尾金句：「均衡看排序，ROC 挺可靠；危险太罕见，PR 照妖镜；真要上线跑，阈值 + 代价说了算。」
+      </div>
+    </section>
+
+    <!-- ================= OPTIONAL PLAYGROUND (AFTER 6-CARD STORY) ================= -->
+    <section class="story-card" data-step="6">
+      <span class="card-kicker">OPTIONAL LAB · 自由实验台（6 卡通关后选玩）</span>
+      <h2 class="card-title">10,000 帧具身碰撞仿真：亲手拖动 τ 与正类占比</h2>
+      <p class="card-lead">
+        全图采用<strong>响应式矢量 SVG</strong> 渲染（任意手机/Retina 屏无模糊、无拉伸畸变）。同一模型：安全帧得分 <code>N(0.30, 0.14²)</code>，碰撞帧得分 <code>N(0.62, 0.14²)</code>。
+      </p>
+
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;margin-bottom:0.5rem;">
+        <span class="subtle" style="font-weight:700;">场景预设：</span>
+        <button class="btn pg-preset" data-pos="50" onclick="applyPreset(50)">均衡实验室 (50%)</button>
+        <button class="btn pg-preset btn-active" data-pos="2" onclick="applyPreset(2)">产线碰撞 (2%)</button>
+        <button class="btn pg-preset" data-pos="0.3" onclick="applyPreset(0.3)">极端罕见 (0.3%)</button>
+        <button id="sweep-btn" class="btn btn-primary" style="margin-left:auto;" onclick="toggleSweep()">▶ 自动扫描 τ</button>
+      </div>
+
+      <div class="pg-controls">
+        <div class="ctrl-box">
           <div class="ctrl-head">
-            <span>① 决策阈值 Decision Threshold (τ)</span>
+            <span>① 决策阈值 Threshold (τ)</span>
             <span id="lbl-tau" class="mono" style="color:var(--accent);">τ = 0.50</span>
           </div>
           <input id="sl-tau" type="range" min="0.02" max="0.98" step="0.01" value="0.50" />
-          <div class="muted" style="font-size:0.75rem;">得分 ≥ τ 判定为「碰撞预警 (Positive)」；左移更保守防撞，右移更少误停机</div>
+          <div class="subtle">得分 ≥ τ 判为碰撞；左移多刹停，右移少误停</div>
         </div>
-        <div class="ctrl-group">
+        <div class="ctrl-box">
           <div class="ctrl-head">
-            <span>② 类别不平衡 Positive Rate（碰撞占比）</span>
-            <span id="lbl-pos" class="mono" style="color:var(--coral);">2.0% (200 / 10,000 帧)</span>
+            <span>② 碰撞占比 Positive Rate (π)</span>
+            <span id="lbl-pos" class="mono" style="color:var(--pos);">2.0% (200 / 10,000)</span>
           </div>
-          <input id="sl-pos" type="range" min="0" max="100" step="1" value="35" />
-          <div class="muted" style="font-size:0.75rem;">非线性对数滑块：最右 50% 均衡 → 中间 2% 产线 → 最左 0.3% 极端罕见故障</div>
+          <input id="sl-pos" type="range" min="0" max="100" step="1" value="37" />
+          <div class="subtle">对数滑块：最左 0.3% → 中间 2% → 最右 50%</div>
+        </div>
+      </div>
+
+      <div class="chart-card" style="margin-bottom:0.85rem;">
+        <div class="chart-head">
+          <span class="chart-head-title">1D 风险得分分布（各自归一化等高绘制）</span>
+          <span class="subtle">可拖动滑块移动绿色虚线 τ</span>
+        </div>
+        <div class="svg-frame" id="pg-dist-svg"></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:0.85rem;">
+        <div class="mini-box">
+          <h3>实时 2×2 混淆矩阵（N = 10,000）</h3>
+          <div class="cm-board" style="margin:0.25rem 0 0;grid-template-columns:56px 1fr 1fr;">
+            <div class="cm-head"></div>
+            <div class="cm-head">喊碰撞</div>
+            <div class="cm-head">喊安全</div>
+            <div class="cm-head">真危</div>
+            <div class="cm-cell c-tp"><span class="subtle">TP</span><strong class="mono" id="pg-tp">-</strong></div>
+            <div class="cm-cell c-fn"><span class="subtle">FN 漏!</span><strong class="mono" id="pg-fn">-</strong></div>
+            <div class="cm-head">真安</div>
+            <div class="cm-cell c-fp"><span class="subtle">FP 误</span><strong class="mono" id="pg-fp">-</strong></div>
+            <div class="cm-cell c-tn"><span class="subtle">TN</span><strong class="mono" id="pg-tn">-</strong></div>
+          </div>
+        </div>
+        <div class="mini-box">
+          <h3>实时指标代入</h3>
+          <div class="metric-row">
+            <div class="metric-box">
+              <div class="metric-label">Recall / TPR</div>
+              <div class="metric-val mono" id="pg-tpr" style="color:var(--ok);">-</div>
+              <div class="metric-sub mono" id="pg-tpr-f">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">FPR（ROC 横轴）</div>
+              <div class="metric-val mono" id="pg-fpr" style="color:var(--neg);">-</div>
+              <div class="metric-sub mono" id="pg-fpr-f">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Precision（PR 纵轴）</div>
+              <div class="metric-val mono" id="pg-prec" style="color:var(--warn);">-</div>
+              <div class="metric-sub mono" id="pg-prec-f">-</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">F1 分数</div>
+              <div class="metric-val mono" id="pg-f1" style="color:var(--purple);">-</div>
+              <div class="metric-sub mono" id="pg-f1-f">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" id="pg-insight" style="margin-bottom:0.85rem;"></div>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">ROC 曲线（FPR vs. TPR）</span>
+            <span class="chip mono" id="pg-roc-chip" style="color:var(--neg);">ROC-AUC = 0.947</span>
+          </div>
+          <div class="svg-frame" id="pg-roc-svg"></div>
+          <p class="chart-foot">π 从 50% 拖到 0.3%，曲线面积<strong>纹丝不动</strong>。</p>
+        </div>
+        <div class="chart-card">
+          <div class="chart-head">
+            <span class="chart-head-title">PR 曲线（Recall vs. Precision）</span>
+            <span class="chip mono" id="pg-pr-chip" style="color:var(--pos);">PR-AUC = -</span>
+          </div>
+          <div class="svg-frame" id="pg-pr-svg"></div>
+          <p class="chart-foot">π 拖向 0.3%，曲线与虚线基线<strong>明显塌陷</strong>。</p>
         </div>
       </div>
     </section>
 
-    <!-- Step 1: 1D Distribution -->
-    <section class="card">
-      <h2>
-        <span>Step 1 · 1D 风险得分分布（1D Risk-Score Distribution）</span>
-        <span class="muted" style="font-size:0.78rem;">可直接左右拖动红虚线 τ，或用上方滑块控制</span>
-      </h2>
-      <canvas id="cv-dist" height="220"></canvas>
-      <div class="legend">
-        <span><i class="swatch" style="background:var(--emerald);"></i>TP 真正例（正确刹停）</span>
-        <span><i class="swatch" style="background:var(--coral);"></i>FN 假负例（漏报撞毁）</span>
-        <span><i class="swatch" style="background:var(--amber);"></i>FP 假正例（虚惊误停）</span>
-        <span><i class="swatch" style="background:var(--cyan);"></i>TN 真负例（正常放行）</span>
-        <span style="margin-left:auto;">注：为清晰展示，正负类密度曲线各自归一化等高绘制，真实样本数见下方混淆矩阵</span>
-      </div>
-    </section>
-
-    <!-- Step 2: Live Confusion Matrix + Formula Readout -->
-    <section class="grid-2">
-      <div class="card">
-        <h2><span>Step 2 · 实时 2×2 混淆矩阵（Confusion Matrix）</span><span class="muted mono">N = 10,000 帧</span></h2>
-        <div class="cm-grid">
-          <div class="cm-head"></div>
-          <div class="cm-head">预测: 碰撞 (Pred=1)</div>
-          <div class="cm-head">预测: 安全 (Pred=0)</div>
-
-          <div class="cm-head">真实:<br/>碰撞 (1)</div>
-          <div class="cm-cell cm-tp">
-            <div class="muted" style="font-size:0.74rem;">TP 真正例</div>
-            <div id="cm-tp" class="cm-val mono">-</div>
-            <div style="font-size:0.72rem;">成功刹停</div>
-          </div>
-          <div class="cm-cell cm-fn">
-            <div class="muted" style="font-size:0.74rem;">FN 假负例</div>
-            <div id="cm-fn" class="cm-val mono">-</div>
-            <div style="font-size:0.72rem;">漏报撞毁!</div>
-          </div>
-
-          <div class="cm-head">真实:<br/>安全 (0)</div>
-          <div class="cm-cell cm-fp">
-            <div class="muted" style="font-size:0.74rem;">FP 假正例</div>
-            <div id="cm-fp" class="cm-val mono">-</div>
-            <div style="font-size:0.72rem;">误报停机</div>
-          </div>
-          <div class="cm-cell cm-tn">
-            <div class="muted" style="font-size:0.74rem;">TN 真负例</div>
-            <div id="cm-tn" class="cm-val mono">-</div>
-            <div style="font-size:0.72rem;">安全放行</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2><span>实时公式代入（看清 TN 如何稀释 FPR！）</span></h2>
-        <div class="metric-row">
-          <div class="metric-box">
-            <div class="metric-label">召回率 Recall (TPR)</div>
-            <div id="m-tpr" class="metric-num mono" style="color:var(--emerald);">-</div>
-            <div id="f-tpr" class="metric-formula mono">TP / (TP + FN)</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">假正例率 FPR（ROC 横轴）</div>
-            <div id="m-fpr" class="metric-num mono" style="color:var(--cyan);">-</div>
-            <div id="f-fpr" class="metric-formula mono">FP / (FP + TN)</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">精确率 Precision（PR 纵轴）</div>
-            <div id="m-prec" class="metric-num mono" style="color:var(--amber);">-</div>
-            <div id="f-prec" class="metric-formula mono">TP / (TP + FP)</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-label">F1 分数（F1-Score）</div>
-            <div id="m-f1" class="metric-num mono" style="color:var(--purple);">-</div>
-            <div id="f-f1" class="metric-formula mono">2·P·R / (P + R)</div>
-          </div>
-        </div>
-        <div id="insight-box" class="alert-collapse"></div>
-      </div>
-    </section>
-
-    <!-- Step 3: Side-by-Side ROC and PR Curves -->
-    <section class="grid-2">
-      <div class="card">
-        <h2>
-          <span>Step 3A · ROC 曲线（FPR vs. TPR）</span>
-          <span id="chip-roc" class="auc-chip mono" style="color:var(--cyan);">ROC-AUC = 0.947</span>
-        </h2>
-        <canvas id="cv-roc" height="280"></canvas>
-        <p class="muted" style="margin:0.5rem 0 0;font-size:0.8rem;">
-          注意观察：无论你把正类比例从 <strong>50%</strong> 拖到 <strong>0.3%</strong>，这条 ROC 曲线与阴影面积 <strong>纹丝不动</strong>——因为 TPR 与 FPR 都在各自类内部归一化，完全无视 TN 暴涨！
-        </p>
-      </div>
-
-      <div class="card">
-        <h2>
-          <span>Step 3B · PR 曲线（Recall vs. Precision）</span>
-          <span id="chip-pr" class="auc-chip mono" style="color:var(--coral);">PR-AUC = -</span>
-        </h2>
-        <canvas id="cv-pr" height="280"></canvas>
-        <p class="muted" style="margin:0.5rem 0 0;font-size:0.8rem;">
-          注意观察：把正类比例拖向 <strong>0.3%</strong>，PR 曲线与阴影面积<strong>肉眼可见地塌陷</strong>（虚线为随机猜测基线 = 正类比例），诚实暴露“每次报警 95%+ 都是误报”的残酷现实！
-        </p>
-      </div>
-    </section>
+    <!-- Bottom Pager -->
+    <div class="pager">
+      <button class="btn" id="pager-prev" onclick="moveStep(-1)">← 上一卡</button>
+      <span class="subtle mono" id="pager-info">1 / 6</span>
+      <button class="btn btn-primary" id="pager-next" onclick="moveStep(1)">下一卡 →</button>
+    </div>
   </main>
 
   <script>
-    // Theme handling synced with GitHub Pages
+    // ---------- Theme (default LIGHT for crisp mobile storyboard readability) ----------
     (function() {
-      const saved = localStorage.getItem('ncp-theme');
-      if (saved === 'light') document.documentElement.classList.remove('dark');
-      else document.documentElement.classList.add('dark');
+      const saved = localStorage.getItem('ncp-lesson-theme');
+      if (saved === 'dark') document.documentElement.classList.add('dark');
     })();
     function syncThemeBtn() {
-      const isDark = document.documentElement.classList.contains('dark');
-      document.getElementById('theme-btn').textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+      const dark = document.documentElement.classList.contains('dark');
+      document.getElementById('theme-btn').textContent = dark ? '☀️ 亮色' : '🌙 暗黑';
     }
     function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+      const dark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('ncp-lesson-theme', dark ? 'dark' : 'light');
       syncThemeBtn();
-      renderAll();
     }
 
-    // Analytical Gaussian model: Neg ~ N(0.30, 0.14^2), Pos ~ N(0.62, 0.14^2)
-    const MU_NEG = 0.30, MU_POS = 0.62, SIGMA = 0.14;
-    const TOTAL_N = 10000;
+    // ---------- Storyboard Navigation ----------
+    const STEPS = [
+      { short: '1 钩子', title: 'Card 1 / 6' },
+      { short: '2 积木', title: 'Card 2 / 6' },
+      { short: '3 8帧手走', title: 'Card 3 / 6' },
+      { short: '4 双视角', title: 'Card 4 / 6' },
+      { short: '5 对比', title: 'Card 5 / 6' },
+      { short: '6 陷阱', title: 'Card 6 / 6' },
+      { short: '🧪 实验台', title: '自由实验台' },
+    ];
+    let currentStep = 0;
+    let showAll = false;
+    const visited = new Set([0]);
 
+    function renderNav() {
+      const tabsEl = document.getElementById('step-tabs');
+      tabsEl.innerHTML = STEPS.map((s, i) => {
+        const cls = ['tab-pill'];
+        if (i === 6) cls.push('playground-tab');
+        if (!showAll && i === currentStep) cls.push('active');
+        else if (visited.has(i) && i < 6) cls.push('done');
+        return `<button class="${cls.join(' ')}" onclick="goStep(${i})">${s.short}</button>`;
+      }).join('');
+
+      document.querySelectorAll('.story-card').forEach((el, i) => {
+        el.classList.toggle('active', i === currentStep);
+      });
+      const pct = currentStep >= 6 ? 100 : ((currentStep + 1) / 6) * 100;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('step-label').textContent = showAll ? '全部展开（6 卡 + 实验台）' : STEPS[currentStep].title;
+      document.getElementById('pager-info').textContent = STEPS[currentStep].short;
+      document.getElementById('pager-prev').disabled = currentStep === 0;
+      document.getElementById('pager-next').textContent =
+        currentStep === 5 ? '自由实验台 →' : (currentStep === 6 ? '回到第 1 卡' : '下一卡 →');
+    }
+
+    function goStep(idx) {
+      if (showAll) {
+        const target = document.querySelector(`.story-card[data-step="${idx}"]`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      currentStep = idx;
+      visited.add(idx);
+      renderNav();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function moveStep(delta) {
+      if (delta > 0 && currentStep === 6) { goStep(0); return; }
+      goStep(Math.max(0, Math.min(STEPS.length - 1, currentStep + delta)));
+    }
+    function toggleShowAll() {
+      showAll = !showAll;
+      document.body.classList.toggle('show-all', showAll);
+      document.getElementById('mode-btn').textContent = showAll ? '分卡阅读' : '展开全部';
+      renderNav();
+    }
+
+    // Mobile horizontal swipe on storyboard cards (ignore sliders/buttons)
+    let touchX = 0, touchY = 0;
+    const rootEl = document.getElementById('story-root');
+    rootEl.addEventListener('touchstart', e => {
+      if (e.target.closest('input, button')) { touchX = 0; return; }
+      touchX = e.changedTouches[0].screenX;
+      touchY = e.changedTouches[0].screenY;
+    }, { passive: true });
+    rootEl.addEventListener('touchend', e => {
+      if (showAll || !touchX) return;
+      const dx = e.changedTouches[0].screenX - touchX;
+      const dy = e.changedTouches[0].screenY - touchY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0 && currentStep < 6) moveStep(1);
+        if (dx > 0 && currentStep > 0) moveStep(-1);
+      }
+    }, { passive: true });
+
+    // ---------- Shared SVG Plot Helper (crisp at ANY DPR, generous padL=62) ----------
+    function makeCurveSVG({
+      pts, xLabel, yLabel, color, fillColor,
+      baselinePts = null, extraCurves = [], marker = null,
+      shade = true, showStepArea = false, W = 340, H = 264, padL = 62, padR = 18, padT = 18, padB = 42
+    }) {
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const tx = v => (padL + v * plotW).toFixed(1);
+      const ty = v => (padT + (1 - v) * plotH).toFixed(1);
+
+      const gridLines = [0, 0.25, 0.5, 0.75, 1].map(v => {
+        const x = tx(v), y = ty(v);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>
+          <line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="var(--grid)" stroke-width="1"/>
+          <text x="${x}" y="${H - padB + 15}" text-anchor="middle" font-size="10.5" fill="var(--subtle)" font-family="ui-monospace, monospace">${v.toFixed(2)}</text>
+          <text x="${padL - 7}" y="${(parseFloat(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10.5" fill="var(--subtle)" font-family="ui-monospace, monospace">${v.toFixed(2)}</text>
+        `;
+      }).join('');
+
+      let baseSvg = '';
+      if (baselinePts && baselinePts.length >= 2) {
+        const d = baselinePts.map((p, i) => `${i === 0 ? 'M' : 'L'}${tx(p.x)},${ty(p.y)}`).join(' ');
+        baseSvg = `<path d="${d}" fill="none" stroke="var(--subtle)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85"/>`;
+      }
+
+      let shadeSvg = '';
+      if (shade && pts.length >= 2) {
+        const d = `M${tx(pts[0].x)},${ty(0)} ` +
+          pts.map(p => `L${tx(p.x)},${ty(p.y)}`).join(' ') +
+          ` L${tx(pts[pts.length - 1].x)},${ty(0)} Z`;
+        shadeSvg = `<path d="${d}" fill="${fillColor}" opacity="0.22"/>`;
+      }
+
+      let extraSvg = extraCurves.map(c => {
+        const d = c.pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${tx(p.x)},${ty(p.y)}`).join(' ');
+        return `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="${c.width || 2.4}" ${c.dash ? `stroke-dasharray="${c.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+      }).join('');
+
+      let mainSvg = '';
+      if (pts.length >= 2) {
+        const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${tx(p.x)},${ty(p.y)}`).join(' ');
+        mainSvg = `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+
+      let stepDots = '';
+      if (showStepArea) {
+        stepDots = pts.map((p, i) =>
+          `<circle cx="${tx(p.x)}" cy="${ty(p.y)}" r="${i === pts.length - 1 ? 4.8 : 3.2}" fill="${i === pts.length - 1 ? 'var(--accent-bright)' : color}" stroke="var(--surface)" stroke-width="1.4"/>`
+        ).join('');
+      }
+
+      let markerSvg = '';
+      if (marker) {
+        const mx = tx(marker.x), my = ty(marker.y);
+        markerSvg = `
+          <line x1="${mx}" y1="${ty(0)}" x2="${mx}" y2="${my}" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="3 3"/>
+          <line x1="${padL}" y1="${my}" x2="${mx}" y2="${my}" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="3 3"/>
+          <circle cx="${mx}" cy="${my}" r="6" fill="var(--accent-bright)" stroke="var(--surface)" stroke-width="2"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${yLabel} vs ${xLabel}">
+          ${gridLines}
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--border)" stroke-width="1.2"/>
+          ${shadeSvg}
+          ${baseSvg}
+          ${extraSvg}
+          ${mainSvg}
+          ${stepDots}
+          ${markerSvg}
+          <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--muted)">${xLabel}</text>
+          <text x="16" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--muted)" transform="rotate(-90 16 ${(padT + plotH / 2).toFixed(1)})">${yLabel}</text>
+        </svg>
+      `;
+    }
+
+    // ---------- CARD 3: 8-Sample Toy Walkthrough ----------
+    const TOY_SAMPLES = [
+      { id: 1, score: 0.94, pos: 1 },
+      { id: 2, score: 0.82, pos: 1 },
+      { id: 3, score: 0.68, pos: 0 },
+      { id: 4, score: 0.57, pos: 1 },
+      { id: 5, score: 0.45, pos: 0 },
+      { id: 6, score: 0.36, pos: 1 },
+      { id: 7, score: 0.22, pos: 0 },
+      { id: 8, score: 0.11, pos: 0 },
+    ];
+    let toyStep = 8;      // show all 8 points on first glance
+    let toyMult = 1;      // 1 => 4:4 (50%), 100 => 4:400 (0.99%)
+    let toyTimer = null;
+
+    function computeToyTrace(mult) {
+      const totalP = TOY_SAMPLES.filter(s => s.pos === 1).length; // 4
+      const totalN = TOY_SAMPLES.filter(s => s.pos === 0).length * mult; // 4 or 400
+      let tp = 0, fp = 0;
+      const roc = [{ x: 0, y: 0 }];
+      const pr = [{ x: 0, y: 1 }];
+      const steps = [];
+      let apSum = 0;
+      for (const s of TOY_SAMPLES) {
+        if (s.pos === 1) {
+          tp += 1;
+          const tpr = tp / totalP;
+          const fpr = fp / totalN;
+          const prec = tp / (tp + fp);
+          apSum += prec;
+          roc.push({ x: fpr, y: tpr });
+          pr.push({ x: tpr, y: prec });
+          steps.push({ s, tp, fp, tpr, fpr, prec, moved: 'up' });
+        } else {
+          fp += mult;
+          const tpr = tp / totalP;
+          const fpr = fp / totalN;
+          const prec = (tp + fp) > 0 ? tp / (tp + fp) : 1;
+          roc.push({ x: fpr, y: tpr });
+          pr.push({ x: tpr, y: prec });
+          steps.push({ s, tp, fp, tpr, fpr, prec, moved: 'right' });
+        }
+      }
+      let rocAuc = 0;
+      for (let i = 1; i < roc.length; i++) {
+        rocAuc += (roc[i].x - roc[i - 1].x) * (roc[i].y + roc[i - 1].y) * 0.5;
+      }
+      const ap = apSum / totalP;
+      const pi = totalP / (totalP + totalN);
+      return { roc, pr, steps, rocAuc, ap, pi, totalP, totalN };
+    }
+
+    function renderToy() {
+      const data = computeToyTrace(toyMult);
+      const chips = TOY_SAMPLES.map((s, idx) => {
+        const i = idx + 1;
+        const cls = ['sample-chip', s.pos ? 'pos' : 'neg'];
+        if (i <= toyStep) cls.push('passed'); else cls.push('future');
+        if (i === toyStep) cls.push('current');
+        const label = s.pos ? '🔴 碰撞' : (toyMult === 1 ? '🔵 安全' : `🔵×${toyMult}`);
+        return `<button class="${cls.join(' ')}" onclick="toyStep=${i};renderToy()">
+          <span class="subtle mono">#${i}</span>
+          <span class="sample-score mono">${s.score.toFixed(2)}</span>
+          <span>${label}</span>
+        </button>`;
+      }).join('');
+      document.getElementById('toy-samples').innerHTML = chips;
+
+      const statusEl = document.getElementById('toy-status');
+      if (toyStep === 0) {
+        statusEl.innerHTML = `<strong>起点 (τ &gt; 0.94)：</strong>一帧都不报警，<code>TP=0, FP=0</code> → 停在 ROC 原点 <code>(0, 0)</code>。点击「下一步 ▶」跨过第 1 帧！`;
+      } else {
+        const cur = data.steps[toyStep - 1];
+        const moveTxt = cur.moved === 'up'
+          ? `碰到 <strong style="color:var(--pos);">🔴 真碰撞</strong> → ROC <strong>往上走 1 格</strong>（TPR 升到 ${(cur.tpr * 100).toFixed(0)}%）`
+          : `碰到 <strong style="color:var(--neg);">🔵 安全帧（${toyMult} 帧）</strong> → ROC <strong>往右走 1 格</strong>（FPR 升到 ${(cur.fpr * 100).toFixed(0)}%）`;
+        statusEl.innerHTML =
+          `<strong>跨过 #${cur.s.id}（得分 ${cur.s.score.toFixed(2)}）：</strong>${moveTxt}｜` +
+          `累计 <code>TP=${cur.tp}/${data.totalP}, FP=${cur.fp}/${data.totalN}</code> → ` +
+          `<strong>Precision = ${(cur.prec * 100).toFixed(1)}%</strong>`;
+      }
+
+      document.getElementById('toy-roc-chip').textContent = `ROC-AUC = ${data.rocAuc.toFixed(3)}`;
+      document.getElementById('toy-pr-chip').textContent = `AP (PR-AUC) = ${data.ap.toFixed(3)}`;
+
+      const rocSlice = data.roc.slice(0, toyStep + 1);
+      const prSlice = data.pr.slice(0, toyStep + 1);
+      document.getElementById('toy-roc-svg').innerHTML = makeCurveSVG({
+        pts: rocSlice,
+        xLabel: 'FPR 假正例率',
+        yLabel: 'TPR 召回率',
+        color: 'var(--neg)',
+        fillColor: 'var(--neg)',
+        baselinePts: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+        showStepArea: true,
+        shade: toyStep === 8
+      });
+      document.getElementById('toy-pr-svg').innerHTML = makeCurveSVG({
+        pts: prSlice,
+        xLabel: 'Recall 召回率',
+        yLabel: 'Precision 精确率',
+        color: 'var(--pos)',
+        fillColor: 'var(--pos)',
+        baselinePts: [{ x: 0, y: data.pi }, { x: 1, y: data.pi }],
+        showStepArea: true,
+        shade: toyStep === 8
+      });
+
+      document.getElementById('btn-bal').classList.toggle('btn-active', toyMult === 1);
+      document.getElementById('btn-rare').classList.toggle('btn-active', toyMult === 100);
+      document.getElementById('toy-roc-note').innerHTML = toyMult === 1
+        ? '红帧 ↑ 升 0.25；蓝帧 → 右移 0.25。切到「4危:400安」看看它动不动！'
+        : '<strong>神奇吗？</strong>安全帧暴涨 100 倍，ROC 曲线和 <code>0.813</code> <strong>纹丝不动！</strong>';
+      document.getElementById('toy-pr-note').innerHTML = toyMult === 1
+        ? '每放进蓝帧（误报），Precision 就往下掉。切到「4危:400安」看它跳水！'
+        : `<strong>原形毕露！</strong>仅靠前 2 帧撑着高分，召回刚到 75% 时 Precision 暴跌至 <strong>2.9%</strong>，AP 骤降至 <code>${data.ap.toFixed(3)}</code>（基线仅 ${(data.pi*100).toFixed(1)}%）！`;
+
+      document.getElementById('toy-prev').disabled = toyStep === 0;
+      document.getElementById('toy-next').disabled = toyStep === 8;
+    }
+
+    function stepToy(d) {
+      if (toyTimer) { clearInterval(toyTimer); toyTimer = null; document.getElementById('toy-play').textContent = '▶ 从头走 8 步'; }
+      toyStep = Math.max(0, Math.min(8, toyStep + d));
+      renderToy();
+    }
+    function setToyMult(m) { toyMult = m; renderToy(); }
+    function playToy() {
+      if (toyTimer) {
+        clearInterval(toyTimer); toyTimer = null;
+        document.getElementById('toy-play').textContent = '▶ 从头走 8 步';
+        return;
+      }
+      toyStep = 0;
+      renderToy();
+      document.getElementById('toy-play').textContent = '⏸ 停止';
+      toyTimer = setInterval(() => {
+        toyStep += 1;
+        renderToy();
+        if (toyStep >= 8) {
+          clearInterval(toyTimer); toyTimer = null;
+          document.getElementById('toy-play').textContent = '▶ 从头走 8 步';
+        }
+      }, 650);
+    }
+
+    // ---------- CARD 4: Shaded Area & 4x4 Pairwise Matrix ----------
+    function renderCard4() {
+      const bal = computeToyTrace(1);
+      document.getElementById('c4-area-svg').innerHTML = makeCurveSVG({
+        pts: bal.roc,
+        xLabel: 'FPR 假正例率',
+        yLabel: 'TPR 召回率',
+        color: 'var(--neg)',
+        fillColor: 'var(--neg)',
+        baselinePts: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+        shade: true
+      });
+
+      // 4x4 pairwise ranking matrix
+      const posList = TOY_SAMPLES.filter(s => s.pos === 1); // 0.94, 0.82, 0.57, 0.36
+      const negList = TOY_SAMPLES.filter(s => s.pos === 0); // 0.68, 0.45, 0.22, 0.11
+      const W = 340, H = 264, startX = 86, startY = 54, cellW = 56, cellH = 44;
+      let cells = '';
+      negList.forEach((n, j) => {
+        cells += `<text x="${startX + j * cellW + cellW / 2}" y="${startY - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--neg)" font-family="ui-monospace, monospace">安 ${n.score.toFixed(2)}</text>`;
+      });
+      posList.forEach((p, i) => {
+        cells += `<text x="${startX - 10}" y="${startY + i * cellH + cellH / 2 + 4}" text-anchor="end" font-size="11" font-weight="700" fill="var(--pos)" font-family="ui-monospace, monospace">危 ${p.score.toFixed(2)}</text>`;
+        negList.forEach((n, j) => {
+          const win = p.score > n.score;
+          const x = startX + j * cellW + 3;
+          const y = startY + i * cellH + 3;
+          cells += `
+            <rect x="${x}" y="${y}" width="${cellW - 6}" height="${cellH - 6}" rx="7"
+              fill="${win ? 'var(--ok-soft)' : 'var(--pos-soft)'}"
+              stroke="${win ? 'var(--ok-border)' : 'var(--pos-border)'}" stroke-width="1.3"/>
+            <text x="${x + (cellW - 6) / 2}" y="${y + (cellH - 6) / 2 + 5}" text-anchor="middle" font-size="15">${win ? '✓' : '✗'}</text>
+          `;
+        });
+      });
+      document.getElementById('c4-pair-svg').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="4x4 pairwise ranking matrix">
+          <text x="${W / 2}" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--muted)">随机抽 1 危 + 1 安，红分 &gt; 蓝分吗？</text>
+          ${cells}
+          <text x="${W / 2}" y="${H - 12}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">✓ 共 13 格胜出 ÷ 16 格 = 0.8125 = ROC-AUC</text>
+        </svg>
+      `;
+    }
+
+    // ---------- Gaussian Model (shared by Card 5 & Optional Playground) ----------
+    const MU_NEG = 0.30, MU_POS = 0.62, SIGMA = 0.14;
     function erf(x) {
       const sign = x >= 0 ? 1 : -1;
       x = Math.abs(x);
@@ -308,56 +1115,23 @@
     }
     const normCDF = z => 0.5 * (1 + erf(z / Math.SQRT2));
     const normPDF = (x, mu, s) => Math.exp(-0.5 * ((x - mu) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+    const getTPR = t => 1 - normCDF((t - MU_POS) / SIGMA);
+    const getFPR = t => 1 - normCDF((t - MU_NEG) / SIGMA);
 
-    const getTPR = tau => 1 - normCDF((tau - MU_POS) / SIGMA);
-    const getFPR = tau => 1 - normCDF((tau - MU_NEG) / SIGMA);
-
-    // Log-scale slider mapping [0..100] -> [0.3% .. 50%]
-    function sliderToPosPct(v) {
-      const minLog = Math.log(0.3), maxLog = Math.log(50);
-      return Math.exp(minLog + (v / 100) * (maxLog - minLog));
-    }
-    function posPctToSlider(pct) {
-      const minLog = Math.log(0.3), maxLog = Math.log(50);
-      return Math.round(((Math.log(pct) - minLog) / (maxLog - minLog)) * 100);
-    }
-
-    let tau = 0.50;
-    let posPct = 2.0; // %
-    let sweepTimer = null;
-
-    function css(name) {
-      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
-    }
-    function initCanvas(id) {
-      const cv = document.getElementById(id);
-      const dpr = window.devicePixelRatio || 1;
-      const rect = cv.getBoundingClientRect();
-      const w = Math.max(260, rect.width);
-      const h = parseInt(cv.getAttribute('height'), 10) || 240;
-      cv.width = Math.floor(w * dpr);
-      cv.height = Math.floor(h * dpr);
-      const ctx = cv.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      return { ctx, w, h };
-    }
-
-    function computeCurves(pi) {
-      const steps = 220;
+    function computeGaussianCurves(pi) {
+      const steps = 180;
       const rocPts = [];
       const prPts = [];
       for (let i = 0; i <= steps; i++) {
-        const t = 1.25 - (i / steps) * 1.5; // high tau -> low tau (FPR/Recall 0 -> 1)
+        const t = 1.25 - (i / steps) * 1.5;
         const tpr = getTPR(t);
         const fpr = getFPR(t);
         const tp = pi * tpr;
         const fp = (1 - pi) * fpr;
-        const prec = (tp + fp) > 1e-12 ? tp / (tp + fp) : 1.0;
+        const prec = (tp + fp) > 1e-12 ? tp / (tp + fp) : 1;
         rocPts.push({ x: fpr, y: tpr });
         prPts.push({ x: tpr, y: prec });
       }
-      // Trapezoidal AUC
       let rocAuc = 0, prAuc = 0;
       for (let i = 1; i < rocPts.length; i++) {
         rocAuc += (rocPts[i].x - rocPts[i - 1].x) * (rocPts[i].y + rocPts[i - 1].y) * 0.5;
@@ -366,284 +1140,208 @@
       return { rocPts, prPts, rocAuc, prAuc };
     }
 
-    function drawDistribution() {
-      const { ctx, w, h } = initCanvas('cv-dist');
-      const padL = 36, padR = 20, padT = 20, padB = 30;
-      const toX = x => padL + x * (w - padL - padR);
-      const maxPdf = normPDF(MU_POS, MU_POS, SIGMA);
-      const toY = p => h - padB - (p / (maxPdf * 1.15)) * (h - padT - padB);
+    // ---------- CARD 5: Random / Good / Perfect Overlay ----------
+    let c5Pi = 0.5;
+    function setC5Pi(pi) {
+      c5Pi = pi;
+      const { rocPts, prPts, rocAuc, prAuc } = computeGaussianCurves(pi);
+      document.getElementById('c5-bal').classList.toggle('btn-active', pi > 0.1);
+      document.getElementById('c5-rare').classList.toggle('btn-active', pi <= 0.1);
 
-      // Grid & axis
-      ctx.strokeStyle = css('--border');
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(padL, h - padB); ctx.lineTo(w - padR, h - padB);
-      ctx.stroke();
+      document.getElementById('c5-roc-chip').textContent = `老门卫 AUC = ${rocAuc.toFixed(3)}`;
+      document.getElementById('c5-pr-chip').textContent = `老门卫 AUC = ${prAuc.toFixed(3)}`;
+      document.getElementById('c5-roc-note').innerHTML = pi > 0.1
+        ? '三条线清晰分层；试着切到右上「极端罕见 0.3%」！'
+        : '看仔细：ROC 曲线与 <code>0.947</code> <strong>一像素没变！</strong>';
+      document.getElementById('c5-pr-note').innerHTML = pi > 0.1
+        ? `均衡 50% 时老门卫同样高高拱起（AUC <code>${prAuc.toFixed(3)}</code>）。`
+        : `<strong>彻底塌陷！</strong>同样是老门卫，PR-AUC 跌到 <code>${prAuc.toFixed(3)}</code>（瞎猜地板 0.003）！`;
 
-      for (let x = 0; x <= 1.001; x += 0.2) {
-        const px = toX(x);
-        ctx.fillStyle = css('--muted');
-        ctx.font = '11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(x.toFixed(1), px, h - 10);
-      }
-
-      // Shade regions
-      function shadeCurve(mu, xStart, xEnd, fill) {
-        if (xEnd <= xStart) return;
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.moveTo(toX(xStart), h - padB);
-        const n = 80;
-        for (let i = 0; i <= n; i++) {
-          const x = xStart + (i / n) * (xEnd - xStart);
-          ctx.lineTo(toX(x), toY(normPDF(x, mu, SIGMA)));
-        }
-        ctx.lineTo(toX(xEnd), h - padB);
-        ctx.closePath();
-        ctx.fill();
-      }
-      shadeCurve(MU_NEG, 0, tau, 'rgba(56, 189, 248, 0.22)');      // TN
-      shadeCurve(MU_NEG, tau, 1, 'rgba(251, 191, 36, 0.35)');      // FP
-      shadeCurve(MU_POS, 0, tau, 'rgba(251, 113, 133, 0.35)');     // FN
-      shadeCurve(MU_POS, tau, 1, 'rgba(52, 211, 153, 0.28)');      // TP
-
-      // Draw bell outlines
-      function strokeCurve(mu, color, label, lx) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        for (let i = 0; i <= 160; i++) {
-          const x = i / 160;
-          const y = toY(normPDF(x, mu, SIGMA));
-          if (i === 0) ctx.moveTo(toX(x), y); else ctx.lineTo(toX(x), y);
-        }
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, toX(lx), padT + 6);
-      }
-      strokeCurve(MU_NEG, css('--cyan'), '安全帧 (Negative)', 0.24);
-      strokeCurve(MU_POS, css('--coral'), '碰撞险情 (Positive)', 0.72);
-
-      // Draggable threshold line
-      const tx = toX(tau);
-      ctx.save();
-      ctx.setLineDash([6, 4]);
-      ctx.strokeStyle = css('--accent');
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(tx, padT); ctx.lineTo(tx, h - padB);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = css('--accent');
-      ctx.beginPath();
-      ctx.arc(tx, padT + 4, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = 'bold 12px monospace';
-      ctx.textAlign = tau > 0.8 ? 'right' : 'left';
-      ctx.fillText(`τ = ${tau.toFixed(2)}`, tau > 0.8 ? tx - 8 : tx + 8, padT + 18);
-    }
-
-    function drawCurveCanvas(id, pts, curX, curY, xLabel, yLabel, color, fillRgba, baselineFn) {
-      const { ctx, w, h } = initCanvas(id);
-      const padL = 46, padR = 18, padT = 18, padB = 38;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
-      const toX = v => padL + v * plotW;
-      const toY = v => padT + (1 - v) * plotH;
-
-      // Grid
-      ctx.strokeStyle = css('--grid');
-      ctx.lineWidth = 1;
-      for (let g = 0; g <= 4; g++) {
-        const v = g * 0.25;
-        ctx.beginPath();
-        ctx.moveTo(padL, toY(v)); ctx.lineTo(w - padR, toY(v));
-        ctx.moveTo(toX(v), padT); ctx.lineTo(toX(v), h - padB);
-        ctx.stroke();
-        ctx.fillStyle = css('--muted');
-        ctx.font = '11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(v.toFixed(2), toX(v), h - padB + 15);
-        ctx.textAlign = 'right';
-        ctx.fillText(v.toFixed(2), padL - 6, toY(v) + 4);
-      }
-
-      // Baseline dashed
-      ctx.save();
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = css('--muted');
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      baselineFn(ctx, toX, toY);
-      ctx.stroke();
-      ctx.restore();
-
-      // Shaded AUC area
-      ctx.fillStyle = fillRgba;
-      ctx.beginPath();
-      ctx.moveTo(toX(pts[0].x), toY(0));
-      pts.forEach(p => ctx.lineTo(toX(p.x), toY(p.y)));
-      ctx.lineTo(toX(pts[pts.length - 1].x), toY(0));
-      ctx.closePath();
-      ctx.fill();
-
-      // Curve line
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      pts.forEach((p, i) => {
-        if (i === 0) ctx.moveTo(toX(p.x), toY(p.y));
-        else ctx.lineTo(toX(p.x), toY(p.y));
+      document.getElementById('c5-roc-svg').innerHTML = makeCurveSVG({
+        pts: rocPts,
+        xLabel: 'FPR 假正例率',
+        yLabel: 'TPR 召回率',
+        color: 'var(--neg)',
+        fillColor: 'var(--neg)',
+        baselinePts: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+        extraCurves: [{ pts: [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }], color: 'var(--ok)', width: 2.6 }],
+        shade: true
       });
-      ctx.stroke();
-
-      // Crosshairs to current threshold point
-      const px = toX(curX), py = toY(curY);
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = css('--accent');
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(px, toY(0)); ctx.lineTo(px, py);
-      ctx.moveTo(padL, py); ctx.lineTo(px, py);
-      ctx.stroke();
-      ctx.restore();
-
-      // Moving point
-      ctx.fillStyle = css('--accent');
-      ctx.beginPath();
-      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = css('--canvas-bg');
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Axis titles
-      ctx.fillStyle = css('--muted');
-      ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(xLabel, padL + plotW / 2, h - 6);
-      ctx.save();
-      ctx.translate(13, padT + plotH / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText(yLabel, 0, 0);
-      ctx.restore();
+      document.getElementById('c5-pr-svg').innerHTML = makeCurveSVG({
+        pts: prPts,
+        xLabel: 'Recall 召回率',
+        yLabel: 'Precision 精确率',
+        color: 'var(--neg)',
+        fillColor: 'var(--pos)',
+        baselinePts: [{ x: 0, y: pi }, { x: 1, y: pi }],
+        extraCurves: [{ pts: [{ x: 0, y: 1 }, { x: 1, y: 1 }, { x: 1, y: pi }], color: 'var(--ok)', width: 2.6 }],
+        shade: true
+      });
     }
 
-    function renderAll() {
-      const pi = posPct / 100;
-      const posCount = Math.round(TOTAL_N * pi);
-      const negCount = TOTAL_N - posCount;
-      const tpr = getTPR(tau);
-      const fpr = getFPR(tau);
-      const tp = Math.round(posCount * tpr);
-      const fn = posCount - tp;
-      const fp = Math.round(negCount * fpr);
-      const tn = negCount - fp;
-      const prec = (tp + fp) > 0 ? tp / (tp + fp) : 1.0;
+    // ---------- OPTIONAL PLAYGROUND (pure SVG, zero canvas!) ----------
+    const TOTAL_N = 10000;
+    let pgTau = 0.50;
+    let pgPosPct = 2.0;
+    let sweepTimer = null;
+
+    function sliderToPosPct(v) {
+      const minL = Math.log(0.3), maxL = Math.log(50);
+      return Math.exp(minL + (v / 100) * (maxL - minL));
+    }
+    function posPctToSlider(pct) {
+      const minL = Math.log(0.3), maxL = Math.log(50);
+      return Math.round(((Math.log(pct) - minL) / (maxL - minL)) * 100);
+    }
+
+    function buildDistSVG(tau) {
+      const W = 640, H = 220, padL = 36, padR = 24, padT = 28, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const maxPdf = normPDF(MU_POS, MU_POS, SIGMA);
+      const tx = x => (padL + x * plotW).toFixed(1);
+      const ty = p => (padT + (1 - p / (maxPdf * 1.12)) * plotH).toFixed(1);
+
+      function areaPath(mu, a, b) {
+        if (b <= a) return '';
+        const n = 50;
+        let d = `M${tx(a)},${padT + plotH}`;
+        for (let i = 0; i <= n; i++) {
+          const x = a + (i / n) * (b - a);
+          d += ` L${tx(x)},${ty(normPDF(x, mu, SIGMA))}`;
+        }
+        return d + ` L${tx(b)},${padT + plotH} Z`;
+      }
+      function linePath(mu) {
+        let d = '';
+        for (let i = 0; i <= 100; i++) {
+          const x = i / 100;
+          d += `${i === 0 ? 'M' : 'L'}${tx(x)},${ty(normPDF(x, mu, SIGMA))} `;
+        }
+        return d;
+      }
+      const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1.0].map(v =>
+        `<text x="${tx(v)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--subtle)" font-family="ui-monospace, monospace">${v.toFixed(1)}</text>`
+      ).join('');
+      const txTau = tx(tau);
+      const anchor = tau > 0.78 ? 'end' : 'start';
+      const lblX = tau > 0.78 ? parseFloat(txTau) - 8 : parseFloat(txTau) + 8;
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="1D risk score distribution">
+          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1.4"/>
+          <path d="${areaPath(MU_NEG, 0, tau)}" fill="var(--neg)" opacity="0.22"/>
+          <path d="${areaPath(MU_NEG, tau, 1)}" fill="var(--warn)" opacity="0.42"/>
+          <path d="${areaPath(MU_POS, 0, tau)}" fill="var(--pos)" opacity="0.40"/>
+          <path d="${areaPath(MU_POS, tau, 1)}" fill="var(--ok)" opacity="0.28"/>
+          <path d="${linePath(MU_NEG)}" fill="none" stroke="var(--neg)" stroke-width="2.6"/>
+          <path d="${linePath(MU_POS)}" fill="none" stroke="var(--pos)" stroke-width="2.6"/>
+          <text x="${tx(0.26)}" y="${padT - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--neg)">安全帧 (TN蓝 / FP黄)</text>
+          <text x="${tx(0.68)}" y="${padT - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--pos)">碰撞帧 (FN红 / TP绿)</text>
+          <line x1="${txTau}" y1="${padT}" x2="${txTau}" y2="${padT + plotH}" stroke="var(--accent-bright)" stroke-width="2.8" stroke-dasharray="6 4"/>
+          <circle cx="${txTau}" cy="${padT + 2}" r="5.5" fill="var(--accent-bright)" stroke="var(--surface)" stroke-width="1.6"/>
+          <text x="${lblX.toFixed(1)}" y="${padT + 18}" text-anchor="${anchor}" font-size="12" font-weight="800" fill="var(--accent)" font-family="ui-monospace, monospace">τ = ${tau.toFixed(2)}</text>
+          ${ticks}
+        </svg>
+      `;
+    }
+
+    function renderPlayground() {
+      const pi = pgPosPct / 100;
+      const posN = Math.round(TOTAL_N * pi);
+      const negN = TOTAL_N - posN;
+      const tpr = getTPR(pgTau), fpr = getFPR(pgTau);
+      const tp = Math.round(posN * tpr), fn = posN - tp;
+      const fp = Math.round(negN * fpr), tn = negN - fp;
+      const prec = (tp + fp) > 0 ? tp / (tp + fp) : 1;
       const f1 = (prec + tpr) > 0 ? (2 * prec * tpr) / (prec + tpr) : 0;
 
-      document.getElementById('lbl-tau').textContent = `τ = ${tau.toFixed(2)}`;
-      document.getElementById('lbl-pos').textContent = `${posPct.toFixed(1)}% (${posCount.toLocaleString()} / ${TOTAL_N.toLocaleString()} 帧)`;
+      document.getElementById('lbl-tau').textContent = `τ = ${pgTau.toFixed(2)}`;
+      document.getElementById('lbl-pos').textContent = `${pgPosPct.toFixed(1)}% (${posN.toLocaleString()} / 10,000)`;
+      document.getElementById('pg-tp').textContent = tp.toLocaleString();
+      document.getElementById('pg-fn').textContent = fn.toLocaleString();
+      document.getElementById('pg-fp').textContent = fp.toLocaleString();
+      document.getElementById('pg-tn').textContent = tn.toLocaleString();
 
-      document.getElementById('cm-tp').textContent = tp.toLocaleString();
-      document.getElementById('cm-fn').textContent = fn.toLocaleString();
-      document.getElementById('cm-fp').textContent = fp.toLocaleString();
-      document.getElementById('cm-tn').textContent = tn.toLocaleString();
+      document.getElementById('pg-tpr').textContent = `${(tpr * 100).toFixed(1)}%`;
+      document.getElementById('pg-tpr-f').textContent = `${tp}/(${tp}+${fn})`;
+      document.getElementById('pg-fpr').textContent = `${(fpr * 100).toFixed(1)}%`;
+      document.getElementById('pg-fpr-f').textContent = `${fp}/(${fp}+${tn})`;
+      document.getElementById('pg-prec').textContent = `${(prec * 100).toFixed(1)}%`;
+      document.getElementById('pg-prec-f').textContent = `${tp}/(${tp}+${fp})`;
+      document.getElementById('pg-f1').textContent = `${(f1 * 100).toFixed(1)}%`;
+      document.getElementById('pg-f1-f').textContent = `2PR/(P+R)`;
 
-      document.getElementById('m-tpr').textContent = (tpr * 100).toFixed(1) + '%';
-      document.getElementById('f-tpr').textContent = `${tp} / (${tp} + ${fn})`;
-      document.getElementById('m-fpr').textContent = (fpr * 100).toFixed(1) + '%';
-      document.getElementById('f-fpr').textContent = `${fp} / (${fp} + ${tn})`;
-      document.getElementById('m-prec').textContent = (prec * 100).toFixed(1) + '%';
-      document.getElementById('f-prec').textContent = `${tp} / (${tp} + ${fp})`;
-      document.getElementById('m-f1').textContent = (f1 * 100).toFixed(1) + '%';
-      document.getElementById('f-f1').textContent = `2 × ${(prec*100).toFixed(0)}% × ${(tpr*100).toFixed(0)}% / 和`;
+      const { rocPts, prPts, rocAuc, prAuc } = computeGaussianCurves(pi);
+      document.getElementById('pg-roc-chip').textContent = `ROC-AUC = ${rocAuc.toFixed(3)}`;
+      document.getElementById('pg-pr-chip').textContent = `PR-AUC = ${prAuc.toFixed(3)}`;
 
-      const { rocPts, prPts, rocAuc, prAuc } = computeCurves(pi);
-      document.getElementById('chip-roc').textContent = `ROC-AUC = ${rocAuc.toFixed(3)}`;
-      document.getElementById('chip-pr').textContent = `PR-AUC = ${prAuc.toFixed(3)}`;
-
-      const insight = document.getElementById('insight-box');
-      if (posPct <= 5) {
-        insight.innerHTML = `<strong>🚨 塌陷警报（正类仅 ${posPct.toFixed(1)}%）：</strong> 当前 <code>TN = ${tn.toLocaleString()}</code> 极其庞大，把 FPR 压在区区 <strong>${(fpr*100).toFixed(1)}%</strong>（ROC-AUC 仍虚高在 <strong>${rocAuc.toFixed(3)}</strong>）；但看真实报警质量：<code>${fp.toLocaleString()}</code> 次误报淹没了 <code>${tp}</code> 次真碰撞，<strong>Precision 暴跌至 ${(prec*100).toFixed(1)}%</strong>，<strong>PR-AUC 塌陷至 ${prAuc.toFixed(3)}</strong>！`;
+      const ins = document.getElementById('pg-insight');
+      if (pgPosPct <= 5) {
+        ins.className = 'callout callout-pos';
+        ins.innerHTML = `<strong>🚨 塌陷警报（π = ${pgPosPct.toFixed(1)}%）：</strong><code>TN = ${tn.toLocaleString()}</code> 把 FPR 稀释到 <strong>${(fpr*100).toFixed(1)}%</strong>（ROC-AUC 仍高挂 <strong>${rocAuc.toFixed(3)}</strong>）；但 <code>${fp.toLocaleString()}</code> 次误报淹没了 <code>${tp}</code> 次真碰撞，<strong>Precision 暴跌至 ${(prec*100).toFixed(1)}%</strong>，<strong>PR-AUC 塌陷至 ${prAuc.toFixed(3)}</strong>！`;
       } else {
-        insight.innerHTML = `<strong>✅ 类别较均衡（正类 ${posPct.toFixed(1)}%）：</strong> 此时 ROC-AUC (<strong>${rocAuc.toFixed(3)}</strong>) 与 PR-AUC (<strong>${prAuc.toFixed(3)}</strong>) 均表现良好。试着把正类比例滑向左侧 <strong>2% → 0.3%</strong>，观察两者如何分道扬镳！`;
+        ins.className = 'callout callout-ok';
+        ins.innerHTML = `<strong>✅ 类别较均衡（π = ${pgPosPct.toFixed(1)}%）：</strong>ROC-AUC (<strong>${rocAuc.toFixed(3)}</strong>) 与 PR-AUC (<strong>${prAuc.toFixed(3)}</strong>) 均诚实可靠。向左拖向 <strong>2% → 0.3%</strong> 观看两者分道扬镳！`;
       }
 
-      document.querySelectorAll('.preset-btn').forEach(b => {
-        b.classList.toggle('btn-active', Math.abs(parseFloat(b.dataset.pos) - posPct) < 0.08);
+      document.querySelectorAll('.pg-preset').forEach(b => {
+        b.classList.toggle('btn-active', Math.abs(parseFloat(b.dataset.pos) - pgPosPct) < 0.08);
       });
 
-      drawDistribution();
-      drawCurveCanvas(
-        'cv-roc', rocPts, fpr, tpr,
-        'FPR 假正例率 = FP / (FP + TN)', 'TPR 召回率 = TP / (TP + FN)',
-        css('--cyan'), 'rgba(56, 189, 248, 0.16)',
-        (ctx, toX, toY) => { ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(1), toY(1)); }
-      );
-      drawCurveCanvas(
-        'cv-pr', prPts, tpr, prec,
-        'Recall 召回率 = TP / (TP + FN)', 'Precision 精确率 = TP / (TP + FP)',
-        css('--coral'), 'rgba(251, 113, 133, 0.18)',
-        (ctx, toX, toY) => { ctx.moveTo(toX(0), toY(pi)); ctx.lineTo(toX(1), toY(pi)); }
-      );
+      document.getElementById('pg-dist-svg').innerHTML = buildDistSVG(pgTau);
+      document.getElementById('pg-roc-svg').innerHTML = makeCurveSVG({
+        pts: rocPts,
+        xLabel: 'FPR 假正例率',
+        yLabel: 'TPR 召回率',
+        color: 'var(--neg)',
+        fillColor: 'var(--neg)',
+        baselinePts: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+        marker: { x: fpr, y: tpr },
+        W: 360, H: 272, padL: 64
+      });
+      document.getElementById('pg-pr-svg').innerHTML = makeCurveSVG({
+        pts: prPts,
+        xLabel: 'Recall 召回率',
+        yLabel: 'Precision 精确率',
+        color: 'var(--pos)',
+        fillColor: 'var(--pos)',
+        baselinePts: [{ x: 0, y: pi }, { x: 1, y: pi }],
+        marker: { x: tpr, y: prec },
+        W: 360, H: 272, padL: 64
+      });
     }
 
     function applyPreset(pct) {
-      posPct = pct;
+      pgPosPct = pct;
       document.getElementById('sl-pos').value = posPctToSlider(pct);
-      renderAll();
+      renderPlayground();
     }
-
     function toggleSweep() {
       const btn = document.getElementById('sweep-btn');
       if (sweepTimer) {
-        clearInterval(sweepTimer);
-        sweepTimer = null;
-        btn.textContent = '▶ 自动扫描阈值 (Sweep τ)';
+        clearInterval(sweepTimer); sweepTimer = null;
+        btn.textContent = '▶ 自动扫描 τ';
         return;
       }
-      tau = 0.96;
+      pgTau = 0.96;
       btn.textContent = '⏸ 停止扫描';
       sweepTimer = setInterval(() => {
-        tau -= 0.015;
-        if (tau < 0.04) tau = 0.96;
-        document.getElementById('sl-tau').value = tau.toFixed(2);
-        renderAll();
-      }, 65);
+        pgTau -= 0.02;
+        if (pgTau < 0.04) pgTau = 0.96;
+        document.getElementById('sl-tau').value = pgTau.toFixed(2);
+        renderPlayground();
+      }, 90);
     }
 
-    document.getElementById('sl-tau').addEventListener('input', e => {
-      tau = parseFloat(e.target.value);
-      renderAll();
-    });
-    document.getElementById('sl-pos').addEventListener('input', e => {
-      posPct = sliderToPosPct(parseFloat(e.target.value));
-      renderAll();
-    });
+    document.getElementById('sl-tau').addEventListener('input', e => { pgTau = parseFloat(e.target.value); renderPlayground(); });
+    document.getElementById('sl-pos').addEventListener('input', e => { pgPosPct = sliderToPosPct(parseFloat(e.target.value)); renderPlayground(); });
 
-    // Drag directly on 1D distribution canvas
-    let dragging = false;
-    const distCv = document.getElementById('cv-dist');
-    function updateTauFromClientX(clientX) {
-      const rect = distCv.getBoundingClientRect();
-      const padL = 36, padR = 20;
-      const frac = (clientX - rect.left - padL) / (rect.width - padL - padR);
-      tau = Math.max(0.02, Math.min(0.98, frac));
-      document.getElementById('sl-tau').value = tau.toFixed(2);
-      renderAll();
-    }
-    distCv.addEventListener('pointerdown', e => { dragging = true; updateTauFromClientX(e.clientX); });
-    window.addEventListener('pointermove', e => { if (dragging) updateTauFromClientX(e.clientX); });
-    window.addEventListener('pointerup', () => { dragging = false; });
-    window.addEventListener('resize', renderAll);
-
+    // ---------- Initial Boot ----------
     syncThemeBtn();
+    renderNav();
+    renderToy();
+    renderCard4();
+    setC5Pi(0.5);
     applyPreset(2);
   </script>
 </body>

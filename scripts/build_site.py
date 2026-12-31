@@ -19,7 +19,16 @@ import re
 import shutil
 from pathlib import Path
 
-import markdown
+try:
+    import markdown as _md_mod
+except ModuleNotFoundError:
+    _md_mod = None
+
+
+def _render_md(text: str) -> str:
+    if _md_mod is None:
+        raise RuntimeError("Python `markdown` package is required to render tutorials/glossary cleanly (CJK bold).")
+    return _md_mod.markdown(text, extensions=["fenced_code", "tables", "toc", "sane_lists"])
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs"
@@ -225,10 +234,7 @@ def md_to_html_with_math(md_text: str) -> str:
     for k, v in code_blocks.items():
         protected = protected.replace(k, v)
 
-    html_body = markdown.markdown(
-        protected,
-        extensions=["fenced_code", "tables", "toc", "sane_lists"],
-    )
+    html_body = _render_md(protected)
 
     for k, v in placeholders.items():
         html_body = html_body.replace(k, html.escape(v))
@@ -286,6 +292,11 @@ def build_tutorials() -> list[dict[str, str]]:
         slug = md_path.stem
         title = meta.get("title", slug)
         section = meta.get("section", slug)
+        out_path = out_dir / f"{slug}.html"
+        if _md_mod is None and out_path.exists():
+            print(f"[WARN] `markdown` unavailable offline; keeping existing {out_path.relative_to(REPO_ROOT)}.")
+            items.append({"slug": slug, "section": section, "title": title, "href": f"tutorials/{slug}.html"})
+            continue
         rendered = md_to_html_with_math(content)
 
         nav_footer_parts = ['<div style="display:flex;justify-content:space-between;gap:0.75rem;margin-top:2rem;flex-wrap:wrap;">']
@@ -313,12 +324,16 @@ def build_tutorials() -> list[dict[str, str]]:
         </main>
         """
         nav = '<a class="btn" href="../index.html">首页</a><a class="btn" href="../glossary.html">术语表</a>'
-        (out_dir / f"{slug}.html").write_text(page_shell(title, body, nav, depth=1), encoding="utf-8")
+        out_path.write_text(page_shell(title, body, nav, depth=1), encoding="utf-8")
         items.append({"slug": slug, "section": section, "title": title, "href": f"tutorials/{slug}.html"})
     return items
 
 
 def build_glossary() -> None:
+    out_path = DOCS_DIR / "glossary.html"
+    if _md_mod is None and out_path.exists():
+        print(f"[WARN] `markdown` unavailable offline; keeping existing {out_path.relative_to(REPO_ROOT)}.")
+        return
     _, content = strip_frontmatter(GLOSSARY_PATH.read_text(encoding="utf-8"))
     rendered = md_to_html_with_math(content)
     body = f"""
@@ -627,6 +642,10 @@ def build_lessons_hub() -> list[dict[str, str]]:
     out_dir.mkdir(parents=True, exist_ok=True)
     items: list[dict[str, str]] = []
     if LESSONS_DIR.exists():
+        expected = {p.name for p in LESSONS_DIR.glob("*.html")}
+        for old_file in out_dir.glob("*.html"):
+            if old_file.name != "index.html" and old_file.name not in expected:
+                old_file.unlink()
         for html_file in sorted(LESSONS_DIR.glob("*.html")):
             shutil.copy2(html_file, out_dir / html_file.name)
             raw = html_file.read_text(encoding="utf-8", errors="ignore")
@@ -637,9 +656,9 @@ def build_lessons_hub() -> list[dict[str, str]]:
     if items:
         list_html = "".join(
             f"""<a class="card" href="{it["href"].split("/")[-1]}" style="display:block;">
-              <span class="pill">Interactive 3B1B Lab</span>
+              <span class="pill">6-Card Visual Lab</span>
               <h3 style="margin:0.55rem 0 0.25rem;font-size:1rem;color:var(--text);">{html.escape(it["title"])}</h3>
-              <span class="muted" style="font-size:0.82rem;">点击在手机/电脑浏览器直接交互 →</span>
+              <span class="muted" style="font-size:0.82rem;">点击在手机/电脑浏览器分步直觉学习 →</span>
             </a>"""
             for it in items
         )
@@ -690,7 +709,7 @@ def build_index(tutorials: list[dict[str, str]], lessons: list[dict[str, str]]) 
           <a class="btn btn-primary" href="tutorials/ch01-02-model-validation-metrics.html">📖 今日教程 HTML</a>
           <a class="btn" href="slides/ch01-02.html">📊 滑动总结 PPT</a>
           <a class="btn" href="flashcards/ch01-02.html">🃏 翻页闪卡 (5张)</a>
-          <a class="btn btn-primary" href="{latest_lesson_href}">🎬 3B1B 交互图解（ROC vs PR）</a>
+          <a class="btn btn-primary" href="{latest_lesson_href}">🎬 6 卡直觉图解（ROC vs PR）</a>
           <a class="btn" href="glossary.html">📚 双语术语表</a>
         </div>
       </section>
