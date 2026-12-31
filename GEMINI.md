@@ -94,6 +94,6 @@
      --expect-marker "<VERSION_OR_CMD_MARKER>" \
      --allow-api-blob-fallback
    ```
-   该脚本自动完成：**本地预检（语法 / `state.json` / `NCP_STATUS_HUB.md` ≤ 2,000 非 URL 字符 / `lessons/` 与 `docs/lessons/` 字节一致）→ 建 `auto/ncp-*` 分支并提交推送 → 创建 PR（GraphQL 403 时自动降级 REST API）→ 调用 `scripts/sync_status_hub.py --wait-pr` 等待自动合并 + Pages `success` + URL 标记核验（Gate 1–3）→ 全部通过后才覆写 Zone A Google Doc 为 `DONE` 并切回最新 `main`**。
-4. **反假 `DONE` 铁律**：严禁在 PR 合入 `main` 且通过 Gate 1–3 之前将 `INBOX_ACK` 标为 `DONE`；若任意门禁失败，只能保留 `FAILED` 或 `PR_OPEN` 并汇报精确错误。
+   该脚本自动完成：**本地预检（语法 / `state.json` / `NCP_STATUS_HUB.md` ≤ 2,000 非 URL 字符 / `lessons/` 与 `docs/lessons/` 字节一致 / `lint_pages.py`）→ 建 `auto/ncp-*` 分支并提交推送 → 创建 PR（GraphQL 403 时自动降级 REST API）→ 调用 `scripts/sync_status_hub.py --wait-pr` 等待自动合并 + Pages `success` + URL 标记核验（Gate 1–3）→ 全部通过后才覆写 Zone A Google Doc 极简学习看板并切回最新 `main`（随后将对应 Linear Issue 标为 `Done`）**。
+4. **反假 `DONE` 铁律**：严禁在 PR 合入 `main` 且通过 Gate 1–3 之前将 Linear Issue 标为 `Done`；若任意门禁失败，只能保留 `In Progress`（或 `Blocked` + `needs-input`）并在 4 项回执中标注 `FAILED` / `BLOCKED` 与精确错误。
 

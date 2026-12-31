@@ -35,14 +35,14 @@
 
 ### 1. 身份首行铁律（`Actor` Header）
 所有 Issue 正文与每一条评论，**第一行必须固定为 `**Actor**: <身份>`**：
-- `**Actor**: User` / `**Actor**: Web Gemini`（发起指令或补充回复）
+- `**Actor**: User` / `**Actor**: Web Gemini (Main Agent)`（发起指令或补充回复）
 - `**Actor**: Antigravity (ncp-cmd-sync)`（定时指令同步任务）
 - `**Actor**: Antigravity (ncp-daily-pregen)`（每日晨间预生成任务）
 - `**Actor**: Antigravity (interactive)`（交互式会话）
 
 ### 2. 建单格式（`Todo` + 必挂 `ncp-cmd` + 可选分类标签）
 ```markdown
-**Actor**: Web Gemini
+**Actor**: Web Gemini (Main Agent)
 
 - `chapter`: 1.2
 - `type`: quiz-grade   # 对应标签：quiz-grade | lesson | ci-fix

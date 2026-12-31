@@ -24,7 +24,7 @@
 3. 若 **Linear `Todo` + `ncp-cmd` 数量为 `0` 且无适用 `EXTRA_TASKS.md` 待办**：直接汇报 `pending_issues: 0` 并干净退出，不修改任何文件。
 
 ## Step 3：接单流转与身份留痕铁律（`Todo` → `In Progress`）
-> **身份首行铁律**：所有新建/更新的 Issue 正文与每一条评论，**第一行必须固定写明 `**Actor**: ...`**（定时任务固定用 `**Actor**: Antigravity (ncp-cmd-sync)`；交互会话用 `**Actor**: Antigravity (interactive)`）。
+> **身份首行铁律**：所有新建/更新的 Issue 正文与每一条评论，**第一行必须固定写明 `**Actor**: ...`**（发起方：`**Actor**: Web Gemini (Main Agent)` / `**Actor**: User`；定时任务：`**Actor**: Antigravity (ncp-cmd-sync)` / `**Actor**: Antigravity (ncp-daily-pregen)`；交互会话：`**Actor**: Antigravity (interactive)`）。
 
 按 `createdAt ASC` 顺序逐条认领每条待办 Issue：
 1. 调用 `UpdateIssue` 将状态从 `Todo` 置为 `In Progress`（`8ba5c71d-bd1a-4af1-913d-11f883ec14dc`）。
