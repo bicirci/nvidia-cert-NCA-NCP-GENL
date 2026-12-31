@@ -59,13 +59,14 @@ Steps to execute now:
    - `request_visual_lab` / `GENERATE_INTERACTIVE_LESSON`: Generate a full-flow 3Blue1Brown-style interactive HTML visualization (with bilingual EN/ZH labels and `GEMINI.md` 3 principles) under `lessons/NNNN-*.html`, and surface its GitHub Pages link in `TODAY_LINKS`.
    - `log_preporato` / `LOG_PREPORATO`: Update `latest_preporato_score` in `automation/state.json` and update `kb/05-mistakes/`.
    - `request_tutorial` / `update_plan` (any case): Handle according to `GEMINI.md` and `automation/AUTOMATION_RUNBOOK.md`.
-5. After all pending commands are processed:
-   - Run `uv run --with markdown python scripts/build_site.py` to rebuild GitHub Pages (`https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/`).
+5. After all pending commands are processed (STRICT ORDER — see `automation/INCIDENT_20261231_CMD01.md`):
+   - Run `uv run --with markdown python scripts/build_site.py` to rebuild GitHub Pages (`https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/`, `lessons/` is the sole source of truth for `docs/lessons/`).
    - Update `automation/state.json` (append processed IDs to `processed_cmd_ids`, update `last_processed_cmd_id`, and retain the latest 5 entries in `inbox_ack_recent`).
-   - Update `automation/NCP_STATUS_HUB.md` (strictly 1,500–2,000 non-URL characters; preserve the 5 main sections `METADATA`, `TODAY_LINKS`, `FLASHCARDS_TODAY` (5 cards), `ACTIVE_QUIZ`, `INBOX_ACK`, plus bottom `ANSWER_KEY`; refresh timestamp in Asia/Shanghai).
-   - Run `uv run --with markdown python scripts/sync_status_hub.py` to overwrite Zone A Google Doc (`1o8UFjcPGUKugd7vRvMXckqn8Py8_wv8Y0-EU_eQWhbw`) in-place.
-   - Commit all changes and run `git push origin main`.
-6. Report a concise summary to the user covering `gmail auth status`, `total_found` vs `pending_count`, processed `cmd_id`s, actions/URLs produced, and sync/push status.
+   - **Commit 1 & Push FIRST**: Commit all code/lesson/skill/docs/`state.json` changes and run `git push origin main`. Capture `DEPLOYED_SHA=$(git rev-parse --short HEAD)`.
+   - Update `automation/NCP_STATUS_HUB.md` (strictly 1,500–2,000 non-URL characters; preserve the 5 main sections `METADATA`, `TODAY_LINKS`, `FLASHCARDS_TODAY` (5 cards), `ACTIVE_QUIZ`, `INBOX_ACK` with `DEPLOYED_SHA` recorded, plus bottom `ANSWER_KEY`; refresh timestamp in Asia/Shanghai).
+   - **Commit 2 & Push**: Commit `automation/NCP_STATUS_HUB.md` and run `git push origin main`.
+   - **Hard 3-Gate Verification BEFORE Google Doc overwrite**: Run `uv run --with markdown python scripts/sync_status_hub.py --verify-url <PAGES_URL> --expect-marker <CMD_OR_VERSION_MARKER>`. `INBOX_ACK` may ONLY be marked `DONE` after Gate 1 (`HEAD == origin/main`), Gate 2 (GitHub Pages build `success`/`built`), and Gate 3 (HTTP 200 + marker verified) all pass; otherwise mark `FAILED` with the exact error.
+6. Report a concise summary to the user covering `gmail auth status`, `total_found` vs `pending_count`, processed `cmd_id`s, deployed SHA, actions/URLs produced, and gate/sync/push status.
 ```
 
 ### 任务 2：`ncp-daily-pregen`（每日晨间预生成任务）
@@ -73,4 +74,4 @@ Steps to execute now:
 - **任务指令模板（复制到 `/automation`）**：
   > 读取仓库 `bicirci/nvidia-cert-NCA-NCP-GENL` 的 `GEMINI.md`、`MISSION.md`、`NOTES.md`、`kb/CURRICULUM.md`、`kb/GLOSSARY.md` 与 `automation/state.json`。检查 `current_chapter_passed`：
   > - 若为 `false`（前一天尚未过关）：不跳跃新章节，仅在 `NCP_STATUS_HUB` 中刷新 `last_updated`（北京时间）与温和复习提示后退出；
-  > - 若为 `true`（前一天已过关）：按 `GEMINI.md` 6 段式专业教程规范 + 具身智能主线 + 全双语考试术语 + 零悬空术语，生成 `next_chapter` 的专业教程（`tutorials/chXX-XX-*.md`）、更新 `kb/GLOSSARY.md`、更新 `scripts/build_site.py` 与 `scripts/build_pptx.py` 生成当日滑动 HTML PPT、翻页 5 闪卡与 `.pptx` 备份并上传至 Google Drive 目录 `12eoC0jaSqFAtIVWvFnRjmxOO2QDH0Lyc`；更新 `automation/state.json` 与 `automation/NCP_STATUS_HUB.md`（1,500–2,000 字，含反泄题等长新题 + 历史间隔抽查 + 底部 `ANSWER_KEY`），运行 `scripts/build_site.py` 与 `scripts/sync_status_hub.py` 同步 GitHub Pages 和 Google Doc，最后 `git commit && git push origin main`。
+  > - 若为 `true`（前一天已过关）：按 `GEMINI.md` 6 段式专业教程规范 + 具身智能主线 + 全双语考试术语 + 零悬空术语，生成 `next_chapter` 的专业教程（`tutorials/chXX-XX-*.md`）、更新 `kb/GLOSSARY.md`、更新 `scripts/build_site.py` 与 `scripts/build_pptx.py` 生成当日滑动 HTML PPT、翻页 5 闪卡与 `.pptx` 备份并上传至 Google Drive 目录 `12eoC0jaSqFAtIVWvFnRjmxOO2QDH0Lyc`；更新 `automation/state.json` 与 `automation/NCP_STATUS_HUB.md`（1,500–2,000 字，含反泄题等长新题 + 历史间隔抽查 + 底部 `ANSWER_KEY`），运行 `scripts/build_site.py` → `git commit && git push origin main` → 最后运行 `scripts/sync_status_hub.py` 通过 3 门禁核验后同步 Google Doc。

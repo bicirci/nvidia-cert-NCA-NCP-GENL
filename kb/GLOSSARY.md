@@ -25,7 +25,8 @@ tags: [glossary, terminology, reference, nca-genl, ncp-genl]
 - **Hold-out Validation vs. K-Fold / Stratified K-Fold Cross-Validation（留出法 vs. K 折 / 分层 K 折交叉验证）**：K-Fold 轮流把 $K$ 份中的 1 份当验证集降低小样本评估方差；Stratified K-Fold 强制每折保持与原数据集一致的类别比例，专治**类别不平衡（Class Imbalance）**。
 - **Confusion Matrix（混淆矩阵：TP / FP / TN / FN）**：真正例（TP）、假正例/误报（FP）、真负例（TN）、假负例/漏报（FN）。
 - **Accuracy / Precision / Recall / F1-Score（准确率 / 精确率 / 召回率 / F1 分数）**：Precision $= \frac{TP}{TP+FP}$（控误报）；Recall / TPR $= \frac{TP}{TP+FN}$（控漏报）；F1 为两者**调和平均数（Harmonic Mean）** $\frac{2PR}{P+R}$，向短板倾斜。
-- **ROC-AUC vs. PR-AUC**：ROC 横轴 FPR $= \frac{FP}{FP+TN}$、纵轴 TPR，衡量全阈值排序能力；极端类别不平衡时 $TN$ 庞大易令 ROC-AUC 虚高，须配合 **PR-AUC**。
+- **ROC-AUC vs. PR-AUC（Average Precision, AP）**：ROC 横轴 FPR $= \frac{FP}{FP+TN}$、纵轴 TPR，数学上等价于“随机抽 1 个正例和 1 个负例时模型把正例排在前面的概率”；PR 横轴 Recall、纵轴 Precision（随机基线等于正类占比 $\pi$，并非 0.5）。极端类别不平衡时 $TN$ 庞大易令 ROC-AUC 虚高，须配合 **PR-AUC / AP**。
+- **Ranking vs. Probability Calibration（排序能力 vs. 概率校准）**：AUC 仅衡量得分的先后排序（对所有预测分同时乘 0.1 或平移不会改变 AUC），不保证输出值等于真实发生概率；上线切分阈值 $\tau$ 前需结合业务误报/漏报代价校准阈值与概率。
 - **MSE / RMSE / MAE / $R^2$（均方误差 / 均方根误差 / 平均绝对误差 / 决定系数·解释方差比例）**：MSE/RMSE 平方重罚大误差，MAE 对离群值稳健；$R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$ 衡量模型相对“均值基线”解释的方差比例（测试集上可为负）。
 
 ## 核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）

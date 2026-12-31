@@ -99,13 +99,25 @@ When the user does not specify an exact topic, determine their ZPD by:
 
 ---
 
-## On-Demand Interactive HTML Lessons & Reusable Assets
+## On-Demand Interactive HTML Lessons & Reusable Assets (6-Card Intuitive Storyboard Standard)
 
 Unlike generic `/teach` (which outputs an HTML file for every single step), for this exam-prep workspace:
 
 - **Primary reading unit**: Cohesive Markdown tutorials in `./tutorials/chXX-XX-*.md`.
-- **On-demand visual unit**: When the user asks for visual intuition on an abstract mechanism, build a **complete end-to-end 3Blue1Brown-style interactive HTML lesson** (`./lessons/0001-<dash-case-name>.html`, Tufte-clean typography, short & focused, linking to `kb/` references and primary source).
-- **Assets reuse (`./assets/`)**: Before authoring an HTML lesson, check `./assets/` and reuse shared stylesheets, quiz widgets, or canvas helpers. Never inline code a future lesson would duplicate.
+- **On-demand visual unit**: When the user asks for visual intuition on an abstract mechanism, build a self-contained, **mobile-first light-readable** interactive HTML lesson (`./lessons/NNNN-<dash-case-name>.html`, optional dark toggle, bilingual EN/ZH exam terms, Embodied AI analogies alongside everyday ones, linking to `kb/` references and primary source).
+- **Clarity & cognitive scaffolding > visual cosplay**: Reject cluttered dark-mode dashboards with glowing lines or too many simultaneous sliders. Every visual lesson MUST follow the **6-card intuitive storyboard** (1 core idea per card, Prev/Next navigation + optional "expand all"):
+  1. **Card 1 — Hook & Intuition**: Title as a direct question ("X 到底在算什么？"), 1-sentence plain-language grasp, **Delta Anchor** (`新知识 = 老知识 + 新变化`), and **2 relatable everyday / Embodied-AI analogies** *before* any formula.
+  2. **Card 2 — Building Blocks**: Color-coded component / 2×2 grid with plain-language wording, a quick naming trick, and explicit visual highlighting of **why denominators differ** ("各自只盯一群人，所以能独立变化").
+  3. **Card 3 — Concrete Toy Walkthrough**: 6–8 tiny sorted samples with explicit scores stepping visually through the geometry (e.g., "每跨过一个样本就冒出一个点：碰到正样本往上走一格，碰到负样本往右走一格"), plain explanation of why sweeping thresholds matters, and (when relevant) a same-ranking extreme-imbalance contrast.
+  4. **Card 4 — Core Summary Metric & Dual Angles**: Shaded visual + everyday interpretation + a **second intuitive angle** (e.g., AUROC = random-pair ranking accuracy shown as a pairwise grid) + empirical reading bands (e.g., 0.5 / 0.6–0.7 / 0.7–0.9 / 0.9+ / 1.0).
+  5. **Card 5 — Side-by-Side Comparison + Metaphors**: Overlay Random / Good / Perfect curves on ONE clean chart with vivid 3–4-char metaphors (e.g., 抛硬币 / 老门卫 / 火眼金睛) and pixel-aligned paired cards.
+  6. **Card 6 — Usage & Pitfalls**: 3 numbered warning cards (e.g., vs. Accuracy trap, calibration vs. ranking, extreme imbalance → pair with PR curve) + 1-sentence closing takeaway.
+- **Optional Interactive Playground**: Sliders (Threshold / Class Imbalance / Auto-sweep) belong **ONLY** as an optional playground *after* the 6-card story (or tucked neatly inside Card 3 / Card 6 with step-by-step navigation), never overwhelming the hero.
+- **Crisp Retina Rendering (Zero HiDPI Distortion)**:
+  - Prefer responsive inline **`<svg viewBox="...">`** + HTML/CSS cards for charts and matrices so graphics stay razor-sharp at any DPR and container width.
+  - If `<canvas>` is ever strictly needed, **store logical height in `data-height`** (or CSS `aspect-ratio` / fixed height) — **NEVER overwrite the HTML `height` attribute read on redraw** (which multiplies by `dpr` exponentially on every resize/redraw: `280 → 560 → 1120...`). Leave `padL >= 58` clearance for rotated y-axis labels, and avoid `Math.max(260, rect.width)` decoupling drawing coords on narrow phones.
+- **Single Source of Truth & Version Marker**: Keep source files strictly in `./lessons/` (built into `./docs/lessons/` via `scripts/build_site.py`). Embed a unique `<meta name="ncp-cmd-id" content="CMD-...">` and HTML comment marker (`<!-- ncp-deploy-marker: ... -->`) so `scripts/sync_status_hub.py` can verify live deployment before marking any command `DONE`.
+- **Assets reuse (`./assets/`)**: Before authoring an HTML lesson, check `./assets/` and reuse shared stylesheets, quiz widgets, or chart helpers. Never inline code a future lesson would duplicate.
 
 ---
 
