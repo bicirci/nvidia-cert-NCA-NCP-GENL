@@ -255,27 +255,127 @@ def md_to_html_with_math(md_text: str) -> str:
     return html_body
 
 
-def page_shell(title: str, body: str, nav_links: str = "", include_katex: bool = True, depth: int = 0) -> str:
+CANONICAL_NAV: list[tuple[str, str, str]] = [
+    ("home", "首页", "index.html"),
+    ("tutorials", "教程", "tutorials/ch01-02-model-validation-metrics.html"),
+    ("slides", "PPT", "slides/ch01-02.html"),
+    ("flashcards", "闪卡", "flashcards/ch01-02.html"),
+    ("lessons", "图解", "lessons/index.html"),
+    ("glossary", "术语表", "glossary.html"),
+]
+
+CANONICAL_NAV_CSS = """/* ncp-nav-css:start */
+.ncp-topbar {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.85rem;
+}
+.ncp-topbar-inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+}
+.ncp-brand {
+  flex: 0 0 auto; font-weight: 800; font-size: 0.88rem; color: var(--text);
+  text-decoration: none; display: inline-flex; align-items: center; gap: 0.42rem;
+  white-space: nowrap;
+}
+.ncp-brand:hover { text-decoration: none; }
+.ncp-brand-dot {
+  width: 9px; height: 9px; border-radius: 999px; background: var(--accent); display: inline-block;
+}
+.ncp-nav {
+  display: flex; align-items: center; gap: 0.25rem;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 0.1rem 0;
+}
+.ncp-nav::-webkit-scrollbar { display: none; }
+.ncp-nav-link {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.62rem; border-radius: 0.5rem;
+  font-size: 0.8rem; font-weight: 600; color: var(--muted);
+  border: 1px solid transparent; text-decoration: none; line-height: 1.25;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.ncp-nav-link:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.ncp-nav-link.is-active {
+  color: var(--accent-strong, var(--accent));
+  background: var(--accent-soft, rgba(118, 185, 0, 0.14));
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.ncp-theme-btn {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.6rem; border-radius: 0.5rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.78rem; font-weight: 600; cursor: pointer; line-height: 1.25;
+}
+.ncp-theme-btn:hover { border-color: var(--accent); }
+@media (max-width: 640px) {
+  .ncp-topbar-inner { flex-wrap: wrap; gap: 0.4rem; }
+  .ncp-nav { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 0.35rem; }
+}
+/* ncp-nav-css:end */"""
+
+
+def render_canonical_nav(active: str, depth: int = 0) -> str:
     prefix = "../" * depth
+    links_html = []
+    for key, label, target in CANONICAL_NAV:
+        is_active = key == active
+        cls = "ncp-nav-link is-active" if is_active else "ncp-nav-link"
+        aria = ' aria-current="page"' if is_active else ""
+        links_html.append(f'<a class="{cls}" data-nav="{key}" href="{prefix}{target}"{aria}>{label}</a>')
+    return (
+        f'<header class="ncp-topbar" data-ncp-nav="v1">\n'
+        f'    <div class="ncp-topbar-inner">\n'
+        f'      <a class="ncp-brand" href="{prefix}index.html"><span class="ncp-brand-dot"></span>NCP-GENL 学习站</a>\n'
+        f'      <nav class="ncp-nav" aria-label="主导航">\n'
+        f'        {"".join(links_html)}\n'
+        f'      </nav>\n'
+        f'      <button id="theme-btn" class="ncp-theme-btn" type="button" onclick="toggleTheme()">🌙 暗黑</button>\n'
+        f'    </div>\n'
+        f'  </header>'
+    )
+
+
+def patch_canonical_nav_in_html(raw_html: str, active: str, depth: int) -> str:
+    """Inject or update canonical top-nav CSS and header inside pre-rendered HTML."""
+    nav_html = render_canonical_nav(active, depth)
+    updated = re.sub(
+        r"/\* ncp-nav-css:start \*/[\s\S]*?/\* ncp-nav-css:end \*/",
+        lambda _: CANONICAL_NAV_CSS,
+        raw_html,
+    )
+    if "/* ncp-nav-css:start */" not in updated:
+        updated = updated.replace("</style>", f"\n{CANONICAL_NAV_CSS}\n</style>", 1)
+    updated_header, count = re.subn(
+        r"<header\b[^>]*>[\s\S]*?</header>",
+        lambda _: nav_html,
+        updated,
+        count=1,
+    )
+    if count == 0:
+        raise RuntimeError(f"Cannot locate <header> block to inject canonical nav (active={active}).")
+    return updated_header
+
+
+def page_shell(title: str, body: str, active: str = "home", include_katex: bool = True, depth: int = 0) -> str:
+    nav_html = render_canonical_nav(active, depth)
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{html.escape(title)} · NCP-GENL 备考</title>
-  <style>{COMMON_CSS}</style>
+  <style>{COMMON_CSS}\n{CANONICAL_NAV_CSS}</style>
   {THEME_SCRIPT}
   {KATEX_HEAD if include_katex else ""}
 </head>
 <body>
   <div id="read-progress" class="progress-bar"></div>
-  <header class="topbar">
-    <a class="topbar-brand" href="{prefix}index.html"><span class="topbar-dot"></span>NCP-GENL 移动端学习站</a>
-    <div class="topbar-actions">
-      {nav_links}
-      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
-    </div>
-  </header>
+  {nav_html}
   {body}
 </body>
 </html>
@@ -294,7 +394,9 @@ def build_tutorials() -> list[dict[str, str]]:
         section = meta.get("section", slug)
         out_path = out_dir / f"{slug}.html"
         if _md_mod is None and out_path.exists():
-            print(f"[WARN] `markdown` unavailable offline; keeping existing {out_path.relative_to(REPO_ROOT)}.")
+            print(f"[WARN] `markdown` unavailable offline; refreshing canonical top-nav in {out_path.relative_to(REPO_ROOT)}.")
+            patched = patch_canonical_nav_in_html(out_path.read_text(encoding="utf-8"), active="tutorials", depth=1)
+            out_path.write_text(patched, encoding="utf-8")
             items.append({"slug": slug, "section": section, "title": title, "href": f"tutorials/{slug}.html"})
             continue
         rendered = md_to_html_with_math(content)
@@ -323,8 +425,7 @@ def build_tutorials() -> list[dict[str, str]]:
           {''.join(nav_footer_parts)}
         </main>
         """
-        nav = '<a class="btn" href="../index.html">首页</a><a class="btn" href="../glossary.html">术语表</a>'
-        out_path.write_text(page_shell(title, body, nav, depth=1), encoding="utf-8")
+        out_path.write_text(page_shell(title, body, active="tutorials", depth=1), encoding="utf-8")
         items.append({"slug": slug, "section": section, "title": title, "href": f"tutorials/{slug}.html"})
     return items
 
@@ -332,7 +433,9 @@ def build_tutorials() -> list[dict[str, str]]:
 def build_glossary() -> None:
     out_path = DOCS_DIR / "glossary.html"
     if _md_mod is None and out_path.exists():
-        print(f"[WARN] `markdown` unavailable offline; keeping existing {out_path.relative_to(REPO_ROOT)}.")
+        print(f"[WARN] `markdown` unavailable offline; refreshing canonical top-nav in {out_path.relative_to(REPO_ROOT)}.")
+        patched = patch_canonical_nav_in_html(out_path.read_text(encoding="utf-8"), active="glossary", depth=0)
+        out_path.write_text(patched, encoding="utf-8")
         return
     _, content = strip_frontmatter(GLOSSARY_PATH.read_text(encoding="utf-8"))
     rendered = md_to_html_with_math(content)
@@ -354,7 +457,7 @@ def build_glossary() -> None:
     </script>
     """
     (DOCS_DIR / "glossary.html").write_text(
-        page_shell("权威双语术语表", body, '<a class="btn" href="index.html">首页</a>', depth=0),
+        page_shell("权威双语术语表", body, active="glossary", depth=0),
         encoding="utf-8",
     )
 
@@ -515,9 +618,8 @@ def build_slides_ch01_02() -> None:
       }}, {{ passive: true }});
     </script>
     """
-    nav = '<a class="btn" href="../index.html">首页</a><a class="btn" href="../tutorials/ch01-02-model-validation-metrics.html">读教程</a>'
     (out_dir / "ch01-02.html").write_text(
-        page_shell("Ch 1.2 总结 PPT · 交叉验证与评估指标", body, nav, depth=1),
+        page_shell("Ch 1.2 总结 PPT · 交叉验证与评估指标", body, active="slides", depth=1),
         encoding="utf-8",
     )
 
@@ -630,9 +732,8 @@ def build_flashcards_ch01_02() -> None:
       renderCard();
     </script>
     """
-    nav = '<a class="btn" href="../index.html">首页</a><a class="btn" href="../slides/ch01-02.html">总结 PPT</a>'
     (out_dir / "ch01-02.html").write_text(
-        page_shell("Ch 1.2 翻页闪卡", body, nav, include_katex=False, depth=1),
+        page_shell("Ch 1.2 翻页闪卡", body, active="flashcards", include_katex=False, depth=1),
         encoding="utf-8",
     )
 
@@ -656,9 +757,9 @@ def build_lessons_hub() -> list[dict[str, str]]:
     if items:
         list_html = "".join(
             f"""<a class="card" href="{it["href"].split("/")[-1]}" style="display:block;">
-              <span class="pill">6-Card Visual Lab</span>
+              <span class="pill">≤3-Card Pure SVG</span>
               <h3 style="margin:0.55rem 0 0.25rem;font-size:1rem;color:var(--text);">{html.escape(it["title"])}</h3>
-              <span class="muted" style="font-size:0.82rem;">点击在手机/电脑浏览器分步直觉学习 →</span>
+              <span class="muted" style="font-size:0.82rem;">点击先读大白话再看纯 SVG 交互图解 →</span>
             </a>"""
             for it in items
         )
@@ -667,19 +768,19 @@ def build_lessons_hub() -> list[dict[str, str]]:
         <div class="card">
           <h3 style="margin-top:0;">按需生成机制已就绪</h3>
           <p class="muted" style="margin-bottom:0;">
-            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程时，通过 Web Gemini 发送 <code>[NCP-CMD]</code>，Antigravity 将生成<strong>完整因果流程的 3Blue1Brown 风格交互图解</strong>并自动发布到此页面。
+            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程时，通过 Web Gemini 发送 <code>[NCP-CMD]</code>，Antigravity 将生成<strong>≤ 3 卡、先讲人话再画图的纯 SVG 交互图解</strong>并自动发布到此页面。
           </p>
         </div>
         """
     body = f"""
     <main class="container">
-      <span class="pill">3Blue1Brown 全流程交互图解库</span>
-      <h1 style="font-size:1.45rem;margin:0.6rem 0 1rem;">按需交互式视觉实验台</h1>
+      <span class="pill">精简直觉图解库（≤ 3 卡纯 SVG）</span>
+      <h1 style="font-size:1.45rem;margin:0.6rem 0 1rem;">按需交互式视觉精讲</h1>
       <div class="grid">{list_html}</div>
     </main>
     """
     (out_dir / "index.html").write_text(
-        page_shell("3B1B 交互图解库", body, '<a class="btn" href="../index.html">首页</a>', include_katex=False, depth=1),
+        page_shell("直觉交互图解库", body, active="lessons", include_katex=False, depth=1),
         encoding="utf-8",
     )
     return items
@@ -709,7 +810,7 @@ def build_index(tutorials: list[dict[str, str]], lessons: list[dict[str, str]]) 
           <a class="btn btn-primary" href="tutorials/ch01-02-model-validation-metrics.html">📖 今日教程 HTML</a>
           <a class="btn" href="slides/ch01-02.html">📊 滑动总结 PPT</a>
           <a class="btn" href="flashcards/ch01-02.html">🃏 翻页闪卡 (5张)</a>
-          <a class="btn btn-primary" href="{latest_lesson_href}">🎬 6 卡直觉图解（ROC vs PR）</a>
+          <a class="btn btn-primary" href="{latest_lesson_href}">🔍 3 卡纯 SVG 图解（ROC vs PR）</a>
           <a class="btn" href="glossary.html">📚 双语术语表</a>
         </div>
       </section>
@@ -726,7 +827,7 @@ def build_index(tutorials: list[dict[str, str]], lessons: list[dict[str, str]]) 
     </main>
     """
     (DOCS_DIR / "index.html").write_text(
-        page_shell("首页 · 移动端备考门户", body, '<a class="btn" href="glossary.html">术语表</a>', include_katex=False, depth=0),
+        page_shell("首页 · 移动端备考门户", body, active="home", include_katex=False, depth=0),
         encoding="utf-8",
     )
 

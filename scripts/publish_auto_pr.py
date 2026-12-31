@@ -78,7 +78,15 @@ def preflight_validate() -> int:
                     "Run `uv run --offline python scripts/build_site.py` first."
                 )
 
-    print(f"[Pre-flight PASS] scripts/*.py, state.json, lessons/ sync & hub budget ({no_url} non-URL chars)")
+    # 5. Deterministic static site & visual lesson lint gate
+    lint_script = REPO_ROOT / "scripts" / "lint_pages.py"
+    lint_proc = run_cmd([sys.executable, str(lint_script)], check=False)
+    if lint_proc.returncode != 0:
+        raise RuntimeError(
+            f"Pre-flight FAILED (lint_pages.py):\n{(lint_proc.stderr or lint_proc.stdout).strip()}"
+        )
+
+    print(f"[Pre-flight PASS] scripts/*.py, state.json, lessons/ sync, hub budget ({no_url} non-URL chars) & lint_pages.py")
     return no_url
 
 

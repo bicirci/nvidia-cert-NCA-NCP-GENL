@@ -12,14 +12,20 @@
   "pptx_backup_links": {
     "1.2": "https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view"
   },
-  "last_processed_cmd_id": "CMD-20261231-02",
+  "last_processed_cmd_id": "CMD-20261231-03",
   "processed_cmd_ids": [
     "CMD-INIT-20261229-00",
     "CMD-20261229-01",
     "CMD-20261231-01",
-    "CMD-20261231-02"
+    "CMD-20261231-02",
+    "CMD-20261231-03"
   ],
   "inbox_ack_recent": [
+    {
+      "cmd_id": "CMD-20261231-03",
+      "status": "DONE",
+      "output": "收紧为≤3卡先讲人话纯SVG(修▯与τ重叠)、全站统一顶栏与lint_pages.py已合入；待手动补workflow 1步：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
+    },
     {
       "cmd_id": "CMD-20261231-02",
       "status": "DONE",
@@ -33,7 +39,7 @@
     {
       "cmd_id": "CMD-20261229-01",
       "status": "DONE",
-      "output": "初版ROC/PR图解（已升级为6卡SVG）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
+      "output": "初版ROC/PR图解（已升级为3卡纯SVG）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
     },
     {
       "cmd_id": "CMD-INIT-20261229-00",
