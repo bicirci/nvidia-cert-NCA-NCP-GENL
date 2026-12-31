@@ -3,7 +3,7 @@
 > 物理隔离：仅存 Zone A 状态；新指令/答题发 Gmail `[NCP-CMD]`。
 
 ## METADATA
-- `last_updated`: 2026-12-31 16:04 (Asia/Shanghai)
+- `last_updated`: 2026-12-31 16:30 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
