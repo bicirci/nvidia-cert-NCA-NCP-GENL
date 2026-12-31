@@ -1,15 +1,15 @@
-# NCP_STATUS_HUB（Zone A · 单向覆写 / Web Gemini 只读）
+# NCP_STATUS_HUB（Zone A · 极简学习看板 / 单向覆写）
 
-> 物理隔离：仅存 Zone A 状态；新指令/答题发 Gmail `[NCP-CMD]`。
+> 极简只读学习看板（由 Antigravity 单向覆写）；异步指令与执行回执已切换至 Linear（`GEM` / `NCP-GENL Sync` / `ncp-cmd`）。
 
 ## METADATA
-- `last_updated`: 2026-12-31 17:51 (Asia/Shanghai)
+- `last_updated`: 2026-12-31 22:02 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
 - `latest_preporato_score`: 待第1章完结首测
 - `weak_topics`: 缩放防泄露；ROC vs PR（3卡纯SVG已上线）
-- `last_processed_cmd_id`: CMD-20261231-03
+- `command_channel`: Linear `GEM` / `NCP-GENL Sync`
 
 ## TODAY_LINKS
 - 首页：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/
@@ -18,6 +18,7 @@
 - 3卡纯SVG图解：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html
 - 翻页闪卡：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/flashcards/ch01-02.html
 - Drive PPTX：https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view
+- Linear 看板：https://linear.app/gemini-auto/project/ncp-genl-sync-9aecb77a5637
 
 ## FLASHCARDS_TODAY
 1. **分层K折（Stratified K-Fold）**：留出+[少数漏折]→分层保比。场景：2%碰撞。陷阱：切折前缩放泄露。
@@ -40,15 +41,6 @@
 - D. Min-Max 缩放，加 L2 选特征，用 MAE 衡量。
 
 **Q3（费曼）**：增量法答：① 98% 准确率为何撞毁？② 同 MAE=1N，RMSE 为何救易碎件？
-
-## INBOX_ACK
-| cmd_id | status | output |
-| :--- | :---: | :--- |
-| CMD-20261231-03 | DONE | 3卡纯SVG(修▯/τ重叠)+全站顶栏+lint_pages已合入;待手动加YML 1行 |
-| CMD-20261231-02 | DONE | 审计+3门禁+auto/ncp-*已上线(PR#1 `f67dba0`) |
-| CMD-20261231-01 | DONE | 升级图解规范并重构ROC/PR：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
-| CMD-20261229-01 | DONE | 初版ROC/PR（已升级3卡SVG） |
-| CMD-INIT-20261229-00 | DONE | Pages与Ch1.2：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/ |
 
 ---
 ## ANSWER_KEY（答题前勿剧透）

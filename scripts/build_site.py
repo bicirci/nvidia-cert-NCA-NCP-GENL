@@ -768,7 +768,7 @@ def build_lessons_hub() -> list[dict[str, str]]:
         <div class="card">
           <h3 style="margin-top:0;">按需生成机制已就绪</h3>
           <p class="muted" style="margin-bottom:0;">
-            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程时，通过 Web Gemini 发送 <code>[NCP-CMD]</code>，Antigravity 将生成<strong>≤ 3 卡、先讲人话再画图的纯 SVG 交互图解</strong>并自动发布到此页面。
+            遵循 <code>GEMINI.md</code> 原则：仅当你明确需要直观理解某个抽象流程时，在 Linear（<code>GEM</code> / <code>NCP-GENL Sync</code>）新建带 <code>ncp-cmd</code> 标签的 Issue，Antigravity 将生成<strong>≤ 3 卡、先讲人话再画图的纯 SVG 交互图解</strong>并自动发布到此页面。
           </p>
         </div>
         """
@@ -821,7 +821,7 @@ def build_index(tutorials: list[dict[str, str]], lessons: list[dict[str, str]]) 
       <section class="card" style="margin-top:1.5rem;">
         <h3 style="margin:0 0 0.4rem;font-size:0.98rem;">双端协作说明</h3>
         <p class="muted" style="font-size:0.85rem;margin:0;">
-          本站点由 Antigravity Remote Project 自动构建并发布至 GitHub Pages，供通勤手机端免登录阅读；学习进度与每日指令摘要同步至 Google Drive <code>NCP_STATUS_HUB</code>（Zone A），通勤答题与新需求通过 Gmail <code>[NCP-CMD]</code>（Zone B）异步回传。
+          本站点由 Antigravity Remote Project 自动构建并发布至 GitHub Pages，供通勤手机端免登录阅读；极简学习看板同步至 Google Drive <code>NCP_STATUS_HUB</code>（Zone A），通勤答题与新需求通过 Linear <code>GEM</code> / <code>NCP-GENL Sync</code>（标签 <code>ncp-cmd</code>）异步接单与回执。
         </p>
       </section>
     </main>
