@@ -1,0 +1,88 @@
+name: NCP Auto-Merge and Pages Deploy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate-and-automerge:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      startsWith(github.head_ref, 'auto/ncp-') &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate scripts, state, lessons sync & hub budget
+        run: |
+          python3 -m py_compile scripts/*.py
+          python3 - <<'PY'
+          import json, re
+          from pathlib import Path
+          json.loads(Path("automation/state.json").read_text(encoding="utf-8"))
+          hub = Path("automation/NCP_STATUS_HUB.md").read_text(encoding="utf-8")
+          no_url = len(re.sub(r"https?://\S+", "", hub))
+          assert no_url <= 2000, f"NCP_STATUS_HUB too long: {no_url}"
+          for src in Path("lessons").glob("*.html"):
+              dst = Path("docs/lessons") / src.name
+              assert dst.exists() and src.read_bytes() == dst.read_bytes(), f"Out of sync: {src}"
+          print(f"Validation PASS (hub non-URL chars={no_url})")
+          PY
+
+      - name: Squash merge PR into main
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+  deploy-pages:
+    needs: [validate-and-automerge]
+    if: >-
+      always() && (
+        github.event_name == 'push' ||
+        github.event_name == 'workflow_dispatch' ||
+        needs.validate-and-automerge.outputs.merged == 'true'
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload docs artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
