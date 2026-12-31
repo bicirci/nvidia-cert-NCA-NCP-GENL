@@ -13,7 +13,7 @@
 
 ### 分支 A：`current_chapter_passed == false`（前一天尚未过关）
 - **严禁跳跃新章节**。
-- 仅刷新 `automation/NCP_STATUS_HUB.md` 中的 `last_updated`（北京时间）与温和复习提示（保持 **1,500–2,000 非 URL 字符**）。
+- 仅刷新 `automation/NCP_STATUS_HUB.md` 中的 `last_updated`（北京时间）与温和复习提示（极简学习看板，≤ 2,000 非 URL 字符，不含 `INBOX_ACK`）。
 
 ### 分支 B：`current_chapter_passed == true`（前一天已过关，解锁 `next_chapter`）
 1. **专业长文教程**：按 `GEMINI.md` 6 段式专业教程规范 + 具身智能主线 + 全双语考试术语 + 零悬空术语，生成 `tutorials/chXX-XX-*.md`。
@@ -21,7 +21,7 @@
 3. **多媒体套件**：更新 `scripts/build_site.py` 与 `scripts/build_pptx.py`，生成当日滑动 HTML PPT、翻页 5 闪卡与离线 `.pptx` 备份；用 `gdrive mutate upload` 上传 `.pptx` 至 Google Drive 目录 `12eoC0jaSqFAtIVWvFnRjmxOO2QDH0Lyc`，并把链接写入 `automation/state.json` 的 `pptx_backup_links`。
 4. **状态与题库更新**：
    - 更新 `automation/state.json`（推进 `current_chapter` / `next_chapter`、重置 `current_chapter_passed: false`、更新 `completion_pct` 与 `pptx_backup_links`）。
-   - 更新 `automation/NCP_STATUS_HUB.md`（严格 **1,500–2,000 非 URL 字符**；含 5 大主段 + 反泄题等长新章测验 + 历史 `learning-records/` 间隔抽查 + 底部 `ANSWER_KEY`；北京时间时间戳）。
+   - 更新 `automation/NCP_STATUS_HUB.md`（极简学习看板，严格 **≤ 2,000 非 URL 字符**；仅含 `METADATA`、`TODAY_LINKS`、`FLASHCARDS_TODAY`、`ACTIVE_QUIZ`（反泄题等长新章测验 + 历史 `learning-records/` 间隔抽查）与底部 `ANSWER_KEY`，不含 `INBOX_ACK`；北京时间时间戳）。
 5. **站点重建**：运行 `uv run --offline python scripts/build_site.py`。
 
 ## Step 3：执行 `automation/EXTRA_TASKS.md` 本轮额外任务（如有）

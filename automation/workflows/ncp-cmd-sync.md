@@ -1,52 +1,89 @@
-# Fixed Workflow SOP — `ncp-cmd-sync`（Zone B Gmail 指令同步与批改）
+# Fixed Workflow SOP — `ncp-cmd-sync`（Linear 指令同步、执行与回执）
 
 > 本文件是定时任务 `ncp-cmd-sync`（北京时间 `02:00 / 06:00 / 10:00 / 14:00 / 18:00 / 22:00`）的**唯一固定流程定义（Single Source of Truth）**。所有时间戳一律使用 **`Asia/Shanghai` (UTC+8)**。
+>
+> **通道声明**：自 `2026-12-31` 起全面采用 **Linear MCP**（团队 `GEM` / 项目 `NCP-GENL Sync` / 标签 `ncp-cmd` / 状态 `Todo`）作为唯一指令与回执通道；**Gmail `[NCP-CMD]`、`scripts/fetch_ncp_cmds.py`、`processed_cmd_ids` 与 `INBOX_ACK` 均已停用**。
 
 ---
 
-## Step 1：同步仓库、读取记忆与认证校验
-1. 确认已在 `main` 最新提交（`git checkout main && git pull --rebase origin main`）。
-2. 读取 [`automation/MEMORY.md`](../MEMORY.md)（按需跟进其中的状态指针），明确持久身份与两轴边界。
-3. 校验 CLI 登录状态：`gmail auth status` 与 `gdrive auth status`（任一未登录立即汇报精确认证错误并停止，绝不可静默误报“无新指令”）。
-4. 运行 `uv run --offline python scripts/fetch_ncp_cmds.py` 拉取并去重 `[NCP-CMD]` 邮件（**严禁使用 `is:unread` 过滤**，严格按 `automation/state.json` 的 `processed_cmd_ids` 幂等去重）。
+## Step 1：同步仓库、加载记忆与通道校验
+1. 确认已在 `main` 最新提交：`git checkout main && git pull --rebase origin main`。
+2. 读取 [`automation/MEMORY.md`](../MEMORY.md) 与 [`automation/state.json`](../state.json)（获取 `linear` 团队/项目/标签/状态 ID）。
+3. 校验通道连通性：
+   - 调用 Linear MCP `GetCurrentUser` 验证已登录；
+   - 若本轮涉及同步 Zone A Google Doc，校验 `gdrive auth status`；
+   - 任一认证失败立即汇报精确错误并停止，绝不可静默误报“无待办”。
 
-## Step 2：检查待办队列与本轮额外操作
-1. 解析 `fetch_ncp_cmds.py` 输出的 JSON（记录 `total_found` 与 `pending_count`）。
+## Step 2：扫描 Linear 待办 Issue 与 `EXTRA_TASKS.md`
+1. 调用 Linear MCP `ListIssues` 扫描待办指令：
+   - `view`: `{ "type": "Project", "projectId": "3d09eef9-39a3-460f-94cb-e37957573f5d" }`（团队 `GEM` · 项目 `NCP-GENL Sync`）
+   - `filter`: `{ "status": { "$is": "Todo" }, "labels": { "$any": "ncp-cmd" } }`
+   - `orderBy`: `"createdAt"`, `orderDirection`: `"ASC"`
+   - `select`: `id`, `identifier`, `title`, `description`, `status`, `labels`, `createdAt`, `url`
 2. 检查 [`automation/EXTRA_TASKS.md`](../EXTRA_TASKS.md) 中 `## Pending` 下标记为 `[ncp-cmd-sync]` 或 `[all]` 的额外任务。
-3. 若 **`pending_count == 0` 且无适用 `EXTRA_TASKS.md` 待办**：直接汇报 `total_found` 并干净退出，不修改任何文件。
+3. 若 **Linear `Todo` + `ncp-cmd` 数量为 `0` 且无适用 `EXTRA_TASKS.md` 待办**：直接汇报 `pending_issues: 0` 并干净退出，不修改任何文件。
 
-## Step 3：按时间顺序执行所有待办 `[NCP-CMD]`（`type` 大小写不敏感）
-- **`submit_quiz` / `SUBMIT_QUIZ`**：
+## Step 3：接单流转与身份留痕铁律（`Todo` → `In Progress`）
+> **身份首行铁律**：所有新建/更新的 Issue 正文与每一条评论，**第一行必须固定写明 `**Actor**: ...`**（定时任务固定用 `**Actor**: Antigravity (ncp-cmd-sync)`；交互会话用 `**Actor**: Antigravity (interactive)`）。
+
+按 `createdAt ASC` 顺序逐条认领每条待办 Issue：
+1. 调用 `UpdateIssue` 将状态从 `Todo` 置为 `In Progress`（`8ba5c71d-bd1a-4af1-913d-11f883ec14dc`）。
+2. 调用 `PostComment` 留下接单记录：
+   ```markdown
+   **Actor**: Antigravity (ncp-cmd-sync)
+
+   已接单（`Todo` → `In Progress`），开始执行。
+   - `accepted_at`: YYYY-MM-DD HH:MM (Asia/Shanghai)
+   ```
+
+## Step 4：按标签与正文要求执行任务
+结合 Issue 标签（`quiz-grade` / `lesson` / `ci-fix` 等）与正文需求逐项执行：
+- **`quiz-grade`（答题批改与费曼验收）**：
   - 对照 `kb/` 与 `automation/NCP_STATUS_HUB.md` 底部 `ANSWER_KEY` 批改；
   - 严格遵守 `GEMINI.md` 证据门槛：仅将有作答/费曼证据支撑的掌握情况写入 `learning-records/NNNN-*.md`；
-  - 过关则将 `automation/state.json` 的 `current_chapter_passed` 置为 `true`；薄弱点记入 `weak_topics`，错题记入 `kb/05-mistakes/`。
-- **`request_visual_lab` / `GENERATE_INTERACTIVE_LESSON` / `UPGRADE_SKILL_AND_REGENERATE_LESSON`**：
-  - 严格按 `GEMINI.md` 第二章第 3 节与 `.agents/skills/teach-ncp-genl/SKILL.md` 的 **≤ 3 卡纯 SVG 直觉图解标准**（先大白话讲核心概念再画图、0 `<canvas>`、无缺字 Unicode 符号、全站统一顶栏 `data-ncp-nav="v1"`、双语考试术语、具身智能+日常类比、内嵌 `<meta name="ncp-cmd-id" content="...">` 部署标记）生成或重构 `lessons/NNNN-*.html`；
-  - 将 GitHub Pages 链接挂入 `TODAY_LINKS`。
-- **`log_preporato` / `LOG_PREPORATO`**：
-  - 更新 `automation/state.json` 的 `latest_preporato_score`，并将错题归纳写入 `kb/05-mistakes/`。
-- **`request_tutorial` / `update_plan` / `BUGFIX_AUDIT_AND_REDEPLOY`**：
+  - 过关则将 `automation/state.json` 的 `current_chapter_passed` 置为 `true`；错题与薄弱点写入 `kb/05-mistakes/` 并刷新 `NCP_STATUS_HUB.md` 的 `weak_topics`。
+- **`lesson`（交互图解或专业教程）**：
+  - 交互图解严格遵循 `GEMINI.md` 第二章第 3 节与 `.agents/skills/teach-ncp-genl/SKILL.md` 的 **≤ 3 卡纯 SVG 直觉图解标准**（先讲人话再画图、0 `<canvas>`、无缺字 Unicode、全站统一顶栏 `data-ncp-nav="v1"`、内嵌 `<meta name="ncp-cmd-id" content="<ISSUE_IDENTIFIER>">` 部署标记）；
+  - 专业教程遵循 6 段式规范写入 `tutorials/chXX-XX-*.md`，并挂入 `TODAY_LINKS`。
+- **`ci-fix`（CI / 构建 / Lint / Pages 修复）**：
+  - 定位根因并修复，确保 `uv run --offline python scripts/lint_pages.py` 与 `scripts/build_site.py` 全通过。
+- **其他类型（如 `log_preporato`、`update_plan`、通用研究/文档任务）**：
   - 按 `GEMINI.md` 与本仓库规范执行。
+- **阻塞处理（信息不足 / 需人工决策 / 超出权限边界）**：
+  - 不强行猜测；调用 `UpdateIssue` 追加 `needs-input` 标签，并将状态切至 `Blocked`（若 `GEM` 尚未在 Linear 界面新增 `Blocked` 状态，则暂保持 `In Progress` 并在回执中注明）；发送 `status: BLOCKED` 的 4 项回执评论。
+- **本轮额外任务**：
+  - 执行 `automation/EXTRA_TASKS.md` 中匹配的 `[ncp-cmd-sync]` / `[all]` 条目，完成后移至 `## Completed` 并标注北京时间与结果摘要。
 
-## Step 4：执行 `automation/EXTRA_TASKS.md` 本轮额外任务（如有）
-- 逐项执行匹配 `[ncp-cmd-sync]` 或 `[all]` 的待办；
-- 完成后将对应条目从 `## Pending` 移至 `## Completed`，并标注北京时间与结果摘要。
-
-## Step 5：重建站点、更新状态并单命令发布（严禁 `git push origin main`）
+## Step 5：重建站点、刷新极简看板并单命令发布（严禁 `git push origin main`）
+若本轮修改了仓库文件：
 1. 运行 `uv run --offline python scripts/build_site.py`（`lessons/` 为 `docs/lessons/` 唯一源头）。
-2. 更新 `automation/state.json`（将已处理 `cmd_id` 追加进 `processed_cmd_ids`、更新 `last_processed_cmd_id`、`inbox_ack_recent` 保留最新 5 条）。
-3. 更新 `automation/NCP_STATUS_HUB.md`（严格 **1,500–2,000 非 URL 字符**；保留 `METADATA`、`TODAY_LINKS`、`FLASHCARDS_TODAY`（5 张）、`ACTIVE_QUIZ`、`INBOX_ACK` 与底部 `ANSWER_KEY`；刷新北京时间 `last_updated`）。
-4. 调用单命令发布脚本（严格遵守 `GEMINI.md` 第四节）：
+2. 按需更新 `automation/state.json` 与极简学习看板 `automation/NCP_STATUS_HUB.md`（严格 **≤ 2,000 非 URL 字符**；仅保留 `METADATA`、`TODAY_LINKS`、`FLASHCARDS_TODAY`、`ACTIVE_QUIZ` 与底部 `ANSWER_KEY`，**不写入 `INBOX_ACK`**；刷新北京时间 `last_updated`）。
+3. 调用单命令发布脚本（严格遵守 `GEMINI.md` 第四节）：
    ```bash
    uv run --offline python scripts/publish_auto_pr.py \
      --slug <short-slug> \
      --message "<commit & PR title>" \
-     --verify-url <PAGES_URL_IF_APPLICABLE> \
-     --expect-marker "<MARKER_IF_APPLICABLE>" \
+     [--verify-url <PAGES_URL> --expect-marker "<MARKER>"] \
      --allow-api-blob-fallback
    ```
-   - 该命令自动完成预检 → 推 `auto/ncp-*` 分支开 PR → 等待 Actions 自动合并（Gate 1）→ 等待 Pages 部署 `success`（Gate 2）→ 核验 URL/标记（Gate 3）→ **全部通过后才覆写 Zone A Google Doc 为 `DONE`** 并切回 `main`。
-   - 若任一门禁失败，严禁在 Google Doc 标 `DONE`，直接汇报精确错误。
+   - 自动完成本地预检（含 `lint_pages.py`）→ 推 `auto/ncp-*` 分支开 PR → 等待 Actions 自动合并（Gate 1）→ 等待 Pages 部署 `success`（Gate 2）→ 核验 URL/标记（Gate 3）→ 覆写 Zone A 极简学习看板 Google Doc → 切回 `main`。
+   - **反假 `Done` 铁律**：凡涉及仓库/Pages 发布的 Issue，未全部通过 Gate 1–3 之前**严禁**将 Linear Issue 标为 `Done`。
 
-## Step 6：结果汇报
-简洁汇报：`gmail auth status`、`total_found` vs `pending_count`、已处理的 `cmd_id` 与额外任务、PR 编号及合并后 `main` SHA、产出链接，以及 Gate 1–3 同步结果。
+## Step 6：Linear 终态更新与 4 项回执评论（`In Progress` → `Done` / `Blocked`）
+1. 全部验证/门禁通过后：
+   - 调用 `UpdateIssue` 将状态置为 `Done`（`3a7d8066-c4ef-4b78-9b5b-7e27d35f13c0`）；
+   - 调用 `PostComment` 发送固定 4 项回执（首行固定 `**Actor**: Antigravity (ncp-cmd-sync)`）：
+     ```markdown
+     **Actor**: Antigravity (ncp-cmd-sync)
+
+     - `status`: DONE
+     - `updated_at`: YYYY-MM-DD HH:MM (Asia/Shanghai)
+     - `artifacts`: <PR URL / main SHA / Pages URL / 变更文件路径>
+     - `gates`: <lint_pages.py + Gate 1–3 核验结果>
+     ```
+2. 若任一门禁失败或执行受阻：
+   - 严禁切至 `Done`；保留 `In Progress` 或切至 `Blocked` 并挂 `needs-input` 标签；
+   - 发送 `status: FAILED` 或 `status: BLOCKED` 的 4 项回执评论，写明精确报错与下一步所需输入。
+
+## Step 7：结果汇报
+简洁汇报：Linear MCP 连通状态、扫描到的待办 Issue 数量与处理明细（Issue 编号 + 终态）、执行的额外任务、PR 编号与合并后 `main` SHA、产出链接，以及 Gate 1–3 核验结果。
