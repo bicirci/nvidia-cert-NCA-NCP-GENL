@@ -40,12 +40,12 @@
 
 ## 5. Active Context（自动刷新热区 · 禁止手改）
 <!-- AUTO-ACTIVE-CONTEXT:START -->
-- **Synced At**: 2026-12-31 22:29 (Asia/Shanghai)
+- **Synced At**: 2027-01-01 06:31 (Asia/Shanghai)
 - **Study State**: Ch `1.2` (`passed=False`, next=`1.3`, completion=`4%`, Preporato=`None`)
 - **Command Channel**: Linear `GEM` / `NCP-GENL Sync` (label `ncp-cmd`)
 - **Verified Learning Records (1)**: `0001-ml-preprocessing-regularization.md`
 - **Recent Merged Commits (`git log -n 3`)**:
+  - `2026-12-31 5194fd1` feat(automation): adopt cold/hot layered MEMORY.md with auto Active Context refresh (#10)
   - `2026-12-31 4ed54b3` chore(automation): finalize GEM-3 Linear cutover & retire fetch_ncp_cmds.py (#9)
   - `2026-12-31 8a3bac1` feat(automation): cut over command channel from Gmail to Linear MCP (GEM / NCP-GENL Sync) (#8)
-  - `2026-12-31 39901d6` Lint gate for web links
 <!-- AUTO-ACTIVE-CONTEXT:END -->
