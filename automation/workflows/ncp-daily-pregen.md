@@ -4,10 +4,10 @@
 
 ---
 
-## Step 1：前置检查与记忆加载
+## Step 1：启动自诊与持久记忆加载
 1. 确认已在 `main` 最新提交（`git checkout main && git pull --rebase origin main`）。
-2. 读取历史记忆与进度：`GEMINI.md`、`MISSION.md`、`NOTES.md`、`kb/CURRICULUM.md`、`kb/GLOSSARY.md`、`learning-records/` 与 `automation/state.json`。
-3. 校验 `gdrive auth status`（若需上传 `.pptx` 备份或同步 Google Doc，未登录时立即报错退出）。
+2. 运行 `uv run --offline python scripts/automation_doctor.py --boot`，并读取 [`automation/MEMORY.md`](../MEMORY.md)（若 Cleaner 提示体积超 80%，本轮顺手归档过期条目；若 `gdrive` 未登录立即报错退出）。
+3. 按需加载历史记忆与教材锚点：`GEMINI.md`、`MISSION.md`、`NOTES.md`、`kb/CURRICULUM.md`、`kb/GLOSSARY.md`、`learning-records/` 与 `automation/state.json`。
 
 ## Step 2：按 `current_chapter_passed` 分流执行
 
