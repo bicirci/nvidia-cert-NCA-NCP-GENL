@@ -38,33 +38,36 @@ payload:
 
 ---
 
-## 三、Antigravity `/automation` 双定时任务配置（极简指针架构 · 北京时间 `Asia/Shanghai`）
+## 三、Antigravity `/automation` 双定时任务配置（极简指针 + 持久记忆架构 · 北京时间 `Asia/Shanghai`）
 
-> **设计原则（Thin Prompt · 零漂移）**：定时任务 Prompt **绝不堆砌冗长流程步骤**，只写清 **3 个指针**：① 去哪读历史记忆（Memory）、② 去哪读固定流程（`automation/workflows/*.md`）、③ 去哪读本轮额外操作（`automation/EXTRA_TASKS.md`）。后续升级任何脚本或流程只需改仓库文件，无需再动定时任务配置。
+> **设计原则（Thin Prompt + Raft Persistent Memory 思想）**：定时任务 Prompt **绝不堆砌冗长流程**，只写清 **3 个指针**：
+> 1. **持久记忆入口**：先跑 `scripts/automation_doctor.py --boot` 再读 [`automation/MEMORY.md`](MEMORY.md)（内含持久身份、边界、状态索引与 Cleaner 6 KiB 体积管控）；
+> 2. **固定流程 SOP**：[`automation/workflows/ncp-cmd-sync.md`](workflows/ncp-cmd-sync.md) / [`automation/workflows/ncp-daily-pregen.md`](workflows/ncp-daily-pregen.md)；
+> 3. **本轮额外操作 & 人工落印队列**：[`automation/EXTRA_TASKS.md`](EXTRA_TASKS.md)。
 
-| 定时任务 | 推荐频率（`Asia/Shanghai`） | 固定流程文件（SOP） | 额外操作队列 |
-| :--- | :--- | :--- | :--- |
-| **`ncp-cmd-sync`** | 每 4 小时（`02/06/10/14/18/22:00`，UTC `0 18,22,2,6,10,14 * * *`） | [`automation/workflows/ncp-cmd-sync.md`](workflows/ncp-cmd-sync.md) | [`automation/EXTRA_TASKS.md`](EXTRA_TASKS.md) |
-| **`ncp-daily-pregen`** | 每日 `06:30`（UTC `30 22 * * *`） | [`automation/workflows/ncp-daily-pregen.md`](workflows/ncp-daily-pregen.md) | [`automation/EXTRA_TASKS.md`](EXTRA_TASKS.md) |
+| 定时任务 | 推荐频率（`Asia/Shanghai`） | 持久记忆入口 | 固定流程（SOP） | 额外操作队列 |
+| :--- | :--- | :--- | :--- | :--- |
+| **`ncp-cmd-sync`** | 每 4 小时（`02/06/10/14/18/22:00`） | `automation/MEMORY.md` + `automation_doctor.py --boot` | [`workflows/ncp-cmd-sync.md`](workflows/ncp-cmd-sync.md) | [`EXTRA_TASKS.md`](EXTRA_TASKS.md) |
+| **`ncp-daily-pregen`** | 每日 `06:30` | `automation/MEMORY.md` + `automation_doctor.py --boot` | [`workflows/ncp-daily-pregen.md`](workflows/ncp-daily-pregen.md) | [`EXTRA_TASKS.md`](EXTRA_TASKS.md) |
 
 ### 任务 1：`ncp-cmd-sync` 极简 Prompt（直接复制粘贴）
 
 ```text
 Scheduled task `ncp-cmd-sync` for `/home/antigravity/bicirci/nvidia-cert-NCA-NCP-GENL` (all timestamps in `Asia/Shanghai`).
-1. Sync repo: `git checkout main && git pull --rebase origin main`.
-2. Load historical memory: `GEMINI.md`, `NOTES.md`, `learning-records/`, `automation/state.json`, and `automation/NCP_STATUS_HUB.md`.
+1. Sync & boot: `git checkout main && git pull --rebase origin main && uv run --offline python scripts/automation_doctor.py --boot`.
+2. Load persistent memory: read `automation/MEMORY.md` (and follow its state pointers as needed).
 3. Execute the fixed workflow defined in `automation/workflows/ncp-cmd-sync.md`.
-4. Check `automation/EXTRA_TASKS.md` (`## Pending` items tagged `[ncp-cmd-sync]` or `[all]`): execute any extra tasks for this run and move them to `## Completed` with Beijing timestamp.
-5. Publish any changes strictly via `scripts/publish_auto_pr.py` (per `GEMINI.md` Section IV; NEVER `git push origin main`) and report a concise summary.
+4. Check `automation/EXTRA_TASKS.md` (`## Pending` items tagged `[ncp-cmd-sync]` or `[all]`): execute any extra tasks, then move them to `## Completed` with Beijing timestamp.
+5. Publish any changes strictly via `scripts/publish_auto_pr.py --task ncp-cmd-sync ...` (per `GEMINI.md` Section IV; NEVER `git push origin main`) and report a concise summary.
 ```
 
 ### 任务 2：`ncp-daily-pregen` 极简 Prompt（直接复制粘贴）
 
 ```text
 Scheduled task `ncp-daily-pregen` for `/home/antigravity/bicirci/nvidia-cert-NCA-NCP-GENL` (all timestamps in `Asia/Shanghai`).
-1. Sync repo: `git checkout main && git pull --rebase origin main`.
-2. Load historical memory: `GEMINI.md`, `MISSION.md`, `NOTES.md`, `kb/CURRICULUM.md`, `kb/GLOSSARY.md`, `learning-records/`, and `automation/state.json`.
+1. Sync & boot: `git checkout main && git pull --rebase origin main && uv run --offline python scripts/automation_doctor.py --boot`.
+2. Load persistent memory: read `automation/MEMORY.md` (and follow its state pointers as needed).
 3. Execute the fixed workflow defined in `automation/workflows/ncp-daily-pregen.md`.
-4. Check `automation/EXTRA_TASKS.md` (`## Pending` items tagged `[ncp-daily-pregen]` or `[all]`): execute any extra tasks for this run and move them to `## Completed` with Beijing timestamp.
-5. Publish any changes strictly via `scripts/publish_auto_pr.py` (per `GEMINI.md` Section IV; NEVER `git push origin main`) and report a concise summary.
+4. Check `automation/EXTRA_TASKS.md` (`## Pending` items tagged `[ncp-daily-pregen]` or `[all]`): execute any extra tasks, then move them to `## Completed` with Beijing timestamp.
+5. Publish any changes strictly via `scripts/publish_auto_pr.py --task ncp-daily-pregen ...` (per `GEMINI.md` Section IV; NEVER `git push origin main`) and report a concise summary.
 ```
