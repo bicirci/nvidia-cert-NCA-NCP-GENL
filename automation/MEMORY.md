@@ -1,6 +1,8 @@
 # NCP-GENL Automation Persistent Memory (`MEMORY.md`)
 
-> 定时任务启动时的**唯一记忆索引入口**。本文件只保留持久身份、两轴边界、状态文件指针与精简长期决策；详细内容放各自文件，避免本文件膨胀。
+> **冷热分层维护原则**：
+> - **冷区（第 1–4 节）**：慢变记忆，仅当持久身份、两轴边界、全局协作规范或一级目录索引变化时**原地替换旧条目**（替旧不堆新）；常规任务不改动冷区。
+> - **热区（第 5 节 `AUTO-ACTIVE-CONTEXT`）**：由 `scripts/publish_auto_pr.py` 每次发布 PR 前自动从 `state.json`、`learning-records/` 与 `git log -n 3` 覆写刷新，禁止手改。
 
 ---
 
@@ -27,11 +29,23 @@
 ## 3. Indexed Memory Pointers（索引化记忆指针）
 - **规则与偏好**：[`GEMINI.md`](../GEMINI.md)｜[`MISSION.md`](../MISSION.md)｜[`NOTES.md`](../NOTES.md)
 - **课程与术语**：[`kb/CURRICULUM.md`](../kb/CURRICULUM.md)｜[`kb/GLOSSARY.md`](../kb/GLOSSARY.md)
-- **已验证掌握记录**：[`learning-records/`](../learning-records/)（当前已完成 `0001`，`1.2` 待过关后解锁 `1.3`）
+- **已验证掌握记录**：[`learning-records/`](../learning-records/)
 - **运行状态与看板**：[`automation/state.json`](state.json)｜[`automation/NCP_STATUS_HUB.md`](NCP_STATUS_HUB.md)
 - **运维手册与复盘**：[`automation/AUTOMATION_RUNBOOK.md`](AUTOMATION_RUNBOOK.md)｜[`automation/INCIDENT_20261231_CMD01.md`](INCIDENT_20261231_CMD01.md)
 
-## 4. Curated Decisions（精简长期决策）
-- `[2026-12-31]` 全自动发布链路：`auto/ncp-*` PR + GitHub Actions 自动 Squash Merge + `publish_auto_pr.py` 3 门禁。
-- `[2026-12-31]` 极简指针架构：定时任务 Prompt 只指向 `MEMORY.md`（记忆）+ `automation/workflows/*.md`（固定流程）+ `automation/EXTRA_TASKS.md`（本轮额外操作）。
+## 4. Curated Decisions（精简长期决策 · 替旧不堆新）
+- `[2026-12-31]` 全自动发布链路：`auto/ncp-*` PR + GitHub Actions（含 `lint_pages.py`）自动 Squash Merge + `publish_auto_pr.py` 3 门禁。
+- `[2026-12-31]` 极简指针架构：定时任务 Prompt 只指向冷热分层 `MEMORY.md`（记忆）+ `automation/workflows/*.md`（固定流程）+ `automation/EXTRA_TASKS.md`（本轮额外操作）。
 - `[2026-12-31]` 指令通道一次性切换至 Linear MCP（`GEM` / `NCP-GENL Sync` / `ncp-cmd` / 4 态流转 + `**Actor**: ...` 首行 + 4 项回执）；停用 Gmail `[NCP-CMD]`、`processed_cmd_ids` 与 `INBOX_ACK`，Google Doc `NCP_STATUS_HUB` 收敛为极简只读学习看板。
+
+## 5. Active Context（自动刷新热区 · 禁止手改）
+<!-- AUTO-ACTIVE-CONTEXT:START -->
+- **Synced At**: 2026-12-31 22:29 (Asia/Shanghai)
+- **Study State**: Ch `1.2` (`passed=False`, next=`1.3`, completion=`4%`, Preporato=`None`)
+- **Command Channel**: Linear `GEM` / `NCP-GENL Sync` (label `ncp-cmd`)
+- **Verified Learning Records (1)**: `0001-ml-preprocessing-regularization.md`
+- **Recent Merged Commits (`git log -n 3`)**:
+  - `2026-12-31 4ed54b3` chore(automation): finalize GEM-3 Linear cutover & retire fetch_ncp_cmds.py (#9)
+  - `2026-12-31 8a3bac1` feat(automation): cut over command channel from Gmail to Linear MCP (GEM / NCP-GENL Sync) (#8)
+  - `2026-12-31 39901d6` Lint gate for web links
+<!-- AUTO-ACTIVE-CONTEXT:END -->

@@ -173,6 +173,63 @@ def open_pr(owner_repo: str, branch: str, title: str, body: str) -> tuple[int, s
     return int(data["number"]), data["html_url"]
 
 
+def refresh_memory_active_context() -> None:
+    """Auto-refresh the hot Active Context block in automation/MEMORY.md from live repo truth."""
+    from datetime import datetime, timedelta, timezone
+
+    mem_path = REPO_ROOT / "automation" / "MEMORY.md"
+    if not mem_path.exists():
+        return
+    text = mem_path.read_text(encoding="utf-8")
+    start_tag = "<!-- AUTO-ACTIVE-CONTEXT:START -->"
+    end_tag = "<!-- AUTO-ACTIVE-CONTEXT:END -->"
+    if start_tag not in text or end_tag not in text:
+        return
+
+    state = json.loads((REPO_ROOT / "automation" / "state.json").read_text(encoding="utf-8"))
+    linear = state.get("linear") or {}
+    cst = timezone(timedelta(hours=8))
+    now_cst = datetime.now(cst).strftime("%Y-%m-%d %H:%M (Asia/Shanghai)")
+    lr_files = sorted(p.name for p in (REPO_ROOT / "learning-records").glob("*.md"))
+    lr_text = ", ".join(f"`{name}`" for name in lr_files) if lr_files else "_none_"
+    git_lines = [
+        ln for ln in run_cmd(["git", "log", "-n", "3", "--format=%cs\t%h\t%s"], check=False).stdout.splitlines() if ln.strip()
+    ]
+    recent_md = "\n".join(
+        f"  - `{parts[0]} {parts[1]}` {parts[2]}"
+        for ln in git_lines
+        if len((parts := ln.split("\t", 2))) == 3
+    ) or "  - _none_"
+
+    linear_line = (
+        f"- **Command Channel**: Linear `{linear.get('team_key')}` / `{linear.get('project_name')}` "
+        f"(label `{linear.get('command_label')}`)\n"
+        if linear
+        else ""
+    )
+    hot_block = (
+        f"{start_tag}\n"
+        f"- **Synced At**: {now_cst}\n"
+        f"- **Study State**: Ch `{state.get('current_chapter')}` "
+        f"(`passed={state.get('current_chapter_passed')}`, next=`{state.get('next_chapter')}`, "
+        f"completion=`{state.get('completion_pct')}%`, Preporato=`{state.get('latest_preporato_score')}`)\n"
+        f"{linear_line}"
+        f"- **Verified Learning Records ({len(lr_files)})**: {lr_text}\n"
+        f"- **Recent Merged Commits (`git log -n 3`)**:\n"
+        f"{recent_md}\n"
+        f"{end_tag}"
+    )
+    updated = re.sub(
+        rf"{re.escape(start_tag)}[\s\S]*?{re.escape(end_tag)}",
+        lambda _: hot_block,
+        text,
+        count=1,
+    )
+    if updated != text:
+        mem_path.write_text(updated, encoding="utf-8")
+        print("[Memory] Refreshed AUTO-ACTIVE-CONTEXT hot block in automation/MEMORY.md")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Publish changes via auto/ncp-* branch + PR + 3-gate sync.")
     parser.add_argument("--slug", required=True, help="Short slug for auto/ncp-<slug> branch name.")
@@ -197,8 +254,9 @@ def main() -> None:
     branch = ensure_auto_branch(args.slug)
 
     if status_out:
+        refresh_memory_active_context()
         if args.paths:
-            run_cmd(["git", "add", *args.paths])
+            run_cmd(["git", "add", *args.paths, "automation/MEMORY.md"])
         else:
             run_cmd(["git", "add", "-A"])
         run_cmd(["git", "commit", "-m", args.message])

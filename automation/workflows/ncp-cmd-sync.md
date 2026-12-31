@@ -58,7 +58,8 @@
 若本轮修改了仓库文件：
 1. 运行 `uv run --offline python scripts/build_site.py`（`lessons/` 为 `docs/lessons/` 唯一源头）。
 2. 按需更新 `automation/state.json` 与极简学习看板 `automation/NCP_STATUS_HUB.md`（严格 **≤ 2,000 非 URL 字符**；仅保留 `METADATA`、`TODAY_LINKS`、`FLASHCARDS_TODAY`、`ACTIVE_QUIZ` 与底部 `ANSWER_KEY`，**不写入 `INBOX_ACK`**；刷新北京时间 `last_updated`）。
-3. 调用单命令发布脚本（严格遵守 `GEMINI.md` 第四节）：
+3. **`automation/MEMORY.md` 维护原则**：仅当本轮改变了长期身份、两轴边界或全局协作规范时，顺手**原地替换**冷区旧条目；常规任务不改动冷区，热区 `AUTO-ACTIVE-CONTEXT` 由 `publish_auto_pr.py` 自动刷新。
+4. 调用单命令发布脚本（严格遵守 `GEMINI.md` 第四节）：
    ```bash
    uv run --offline python scripts/publish_auto_pr.py \
      --slug <short-slug> \
