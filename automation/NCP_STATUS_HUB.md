@@ -3,12 +3,13 @@
 > 极简只读学习看板（由 Antigravity 单向覆写）；异步指令与执行回执已切换至 Linear（`GEM` / `NCP-GENL Sync` / `ncp-cmd`）。
 
 ## METADATA
-- `last_updated`: 2026-12-31 22:18 (Asia/Shanghai)
+- `last_updated`: 2027-01-01 06:31 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
 - `latest_preporato_score`: 待第1章完结首测
 - `weak_topics`: 缩放防泄露；ROC vs PR（3卡纯SVG已上线）
+- `review_note`: 晨间温和提醒：1.2 尚未过关，暂不跳章。建议先花 3–5 分钟回顾 5 张闪卡与 3 卡 ROC vs PR 图解，再在 Linear 提交 Q1–Q3（标签 `ncp-cmd`）解锁 1.3。
 - `command_channel`: Linear `GEM` / `NCP-GENL Sync`
 
 ## TODAY_LINKS
