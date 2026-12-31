@@ -19,9 +19,19 @@
   ],
   "inbox_ack_recent": [
     {
+      "cmd_id": "CMD-20261231-02",
+      "status": "FAILED",
+      "output": "审计完成+3门禁已落盘本地提交 04ea397；但 git push origin main 被环境代理 HTTP/2 403 (git-receive-pack, 49B text/plain) 拦截，未推至 GitHub，故未标 DONE"
+    },
+    {
+      "cmd_id": "CMD-20261231-01",
+      "status": "FAILED",
+      "output": "6卡SVG重构与规范升级已在本地提交 04ea397 验证通过（0 canvas），但因 HTTP/2 403 阻断 push，尚未上线 Pages（旧版 52a2fab 仍在远端）"
+    },
+    {
       "cmd_id": "CMD-20261229-01",
       "status": "DONE",
-      "output": "已发布 3B1B ROC-AUC vs PR-AUC 交互图解：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
+      "output": "初版3B1B图解已上线（待本地04ea397推送升级）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html"
     },
     {
       "cmd_id": "CMD-INIT-20261229-00",
