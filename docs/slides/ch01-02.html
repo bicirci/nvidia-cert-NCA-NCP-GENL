@@ -113,7 +113,60 @@ article th { background: var(--surface-2); font-weight: 700; }
   article h1 { font-size: 1.35rem; }
   .container { padding: 1rem 0.85rem 3rem; }
 }
-</style>
+
+/* ncp-nav-css:start */
+.ncp-topbar {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.85rem;
+}
+.ncp-topbar-inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+}
+.ncp-brand {
+  flex: 0 0 auto; font-weight: 800; font-size: 0.88rem; color: var(--text);
+  text-decoration: none; display: inline-flex; align-items: center; gap: 0.42rem;
+  white-space: nowrap;
+}
+.ncp-brand:hover { text-decoration: none; }
+.ncp-brand-dot {
+  width: 9px; height: 9px; border-radius: 999px; background: var(--accent); display: inline-block;
+}
+.ncp-nav {
+  display: flex; align-items: center; gap: 0.25rem;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 0.1rem 0;
+}
+.ncp-nav::-webkit-scrollbar { display: none; }
+.ncp-nav-link {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.62rem; border-radius: 0.5rem;
+  font-size: 0.8rem; font-weight: 600; color: var(--muted);
+  border: 1px solid transparent; text-decoration: none; line-height: 1.25;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.ncp-nav-link:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.ncp-nav-link.is-active {
+  color: var(--accent-strong, var(--accent));
+  background: var(--accent-soft, rgba(118, 185, 0, 0.14));
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.ncp-theme-btn {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.6rem; border-radius: 0.5rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.78rem; font-weight: 600; cursor: pointer; line-height: 1.25;
+}
+.ncp-theme-btn:hover { border-color: var(--accent); }
+@media (max-width: 640px) {
+  .ncp-topbar-inner { flex-wrap: wrap; gap: 0.4rem; }
+  .ncp-nav { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 0.35rem; }
+}
+/* ncp-nav-css:end */</style>
   
 <script>
 (function() {
@@ -157,11 +210,13 @@ article th { background: var(--surface-2); font-weight: 700; }
 </head>
 <body>
   <div id="read-progress" class="progress-bar"></div>
-  <header class="topbar">
-    <a class="topbar-brand" href="../index.html"><span class="topbar-dot"></span>NCP-GENL 移动端学习站</a>
-    <div class="topbar-actions">
-      <a class="btn" href="../index.html">首页</a><a class="btn" href="../tutorials/ch01-02-model-validation-metrics.html">读教程</a>
-      <button id="theme-btn" class="btn" onclick="toggleTheme()">🌙 暗黑</button>
+  <header class="ncp-topbar" data-ncp-nav="v1">
+    <div class="ncp-topbar-inner">
+      <a class="ncp-brand" href="../index.html"><span class="ncp-brand-dot"></span>NCP-GENL 学习站</a>
+      <nav class="ncp-nav" aria-label="主导航">
+        <a class="ncp-nav-link" data-nav="home" href="../index.html">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="../tutorials/ch01-02-model-validation-metrics.html">教程</a><a class="ncp-nav-link is-active" data-nav="slides" href="../slides/ch01-02.html" aria-current="page">PPT</a><a class="ncp-nav-link" data-nav="flashcards" href="../flashcards/ch01-02.html">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="../lessons/index.html">图解</a><a class="ncp-nav-link" data-nav="glossary" href="../glossary.html">术语表</a>
+      </nav>
+      <button id="theme-btn" class="ncp-theme-btn" type="button" onclick="toggleTheme()">🌙 暗黑</button>
     </div>
   </header>
   

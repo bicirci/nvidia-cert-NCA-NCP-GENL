@@ -21,7 +21,7 @@ Treat the repository root as a stateful teaching workspace. The state of learnin
 - `kb/02-domains/*.md` & `kb/GLOSSARY.md` (serving as `./reference/`): Compressed, revisit-worthy reference sheets and the canonical **Glossary**. Lessons will rarely be revisited later; reference documents and the Glossary will be. Once a term is in `kb/GLOSSARY.md`, adhere to it consistently in every lesson.
 - `./learning-records/*.md`: ADR-style learning records (`0001-<dash-case-name>.md`) capturing **evidenced** mastery, stated prior knowledge, and corrected misconceptions. Used to compute the **Zone of Proximal Development (ZPD)** and drive spaced/interleaved review. Format: [LEARNING-RECORD-FORMAT.md](./LEARNING-RECORD-FORMAT.md).
 - `./tutorials/chXX-XX-*.md`: Primary cohesive tutorial units (6-part narrative tutorials following `GEMINI.md`).
-- `./lessons/*.html` & `./assets/*`: **On-demand** self-contained, Tufte-clean, 3Blue1Brown-style **full-flow** interactive HTML visual labs (only generated when the user requests visual intuition for an abstract mechanism; reuse shared components in `./assets/`).
+- `./lessons/*.html` & `./assets/*`: **On-demand** self-contained, mobile-first light-paper **≤ 3-card pure SVG** interactive HTML lessons (plain-language explanation first before diagrams, `0 <canvas>`, zero missing-glyph SVG symbols, canonical top-nav).
 - `NOTES.md`: Scratchpad recording user teaching preferences, pacing, purchased resources (e.g., Preporato), and working notes.
 
 ---
@@ -99,25 +99,18 @@ When the user does not specify an exact topic, determine their ZPD by:
 
 ---
 
-## On-Demand Interactive HTML Lessons & Reusable Assets (6-Card Intuitive Storyboard Standard)
+## On-Demand Interactive HTML Lessons (Max 3 Cards · Explanation First · Pure SVG)
 
 Unlike generic `/teach` (which outputs an HTML file for every single step), for this exam-prep workspace:
 
 - **Primary reading unit**: Cohesive Markdown tutorials in `./tutorials/chXX-XX-*.md`.
-- **On-demand visual unit**: When the user asks for visual intuition on an abstract mechanism, build a self-contained, **mobile-first light-readable** interactive HTML lesson (`./lessons/NNNN-<dash-case-name>.html`, optional dark toggle, bilingual EN/ZH exam terms, Embodied AI analogies alongside everyday ones, linking to `kb/` references and primary source).
-- **Clarity & cognitive scaffolding > visual cosplay**: Reject cluttered dark-mode dashboards with glowing lines or too many simultaneous sliders. Every visual lesson MUST follow the **6-card intuitive storyboard** (1 core idea per card, Prev/Next navigation + optional "expand all"):
-  1. **Card 1 — Hook & Intuition**: Title as a direct question ("X 到底在算什么？"), 1-sentence plain-language grasp, **Delta Anchor** (`新知识 = 老知识 + 新变化`), and **2 relatable everyday / Embodied-AI analogies** *before* any formula.
-  2. **Card 2 — Building Blocks**: Color-coded component / 2×2 grid with plain-language wording, a quick naming trick, and explicit visual highlighting of **why denominators differ** ("各自只盯一群人，所以能独立变化").
-  3. **Card 3 — Concrete Toy Walkthrough**: 6–8 tiny sorted samples with explicit scores stepping visually through the geometry (e.g., "每跨过一个样本就冒出一个点：碰到正样本往上走一格，碰到负样本往右走一格"), plain explanation of why sweeping thresholds matters, and (when relevant) a same-ranking extreme-imbalance contrast.
-  4. **Card 4 — Core Summary Metric & Dual Angles**: Shaded visual + everyday interpretation + a **second intuitive angle** (e.g., AUROC = random-pair ranking accuracy shown as a pairwise grid) + empirical reading bands (e.g., 0.5 / 0.6–0.7 / 0.7–0.9 / 0.9+ / 1.0).
-  5. **Card 5 — Side-by-Side Comparison + Metaphors**: Overlay Random / Good / Perfect curves on ONE clean chart with vivid 3–4-char metaphors (e.g., 抛硬币 / 老门卫 / 火眼金睛) and pixel-aligned paired cards.
-  6. **Card 6 — Usage & Pitfalls**: 3 numbered warning cards (e.g., vs. Accuracy trap, calibration vs. ranking, extreme imbalance → pair with PR curve) + 1-sentence closing takeaway.
-- **Optional Interactive Playground**: Sliders (Threshold / Class Imbalance / Auto-sweep) belong **ONLY** as an optional playground *after* the 6-card story (or tucked neatly inside Card 3 / Card 6 with step-by-step navigation), never overwhelming the hero.
-- **Crisp Retina Rendering (Zero HiDPI Distortion)**:
-  - Prefer responsive inline **`<svg viewBox="...">`** + HTML/CSS cards for charts and matrices so graphics stay razor-sharp at any DPR and container width.
-  - If `<canvas>` is ever strictly needed, **store logical height in `data-height`** (or CSS `aspect-ratio` / fixed height) — **NEVER overwrite the HTML `height` attribute read on redraw** (which multiplies by `dpr` exponentially on every resize/redraw: `280 → 560 → 1120...`). Leave `padL >= 58` clearance for rotated y-axis labels, and avoid `Math.max(260, rect.width)` decoupling drawing coords on narrow phones.
-- **Single Source of Truth & Version Marker**: Keep source files strictly in `./lessons/` (built into `./docs/lessons/` via `scripts/build_site.py`). Embed a unique `<meta name="ncp-cmd-id" content="CMD-...">` and HTML comment marker (`<!-- ncp-deploy-marker: ... -->`) so `scripts/sync_status_hub.py` can verify live deployment before marking any command `DONE`.
-- **Assets reuse (`./assets/`)**: Before authoring an HTML lesson, check `./assets/` and reuse shared stylesheets, quiz widgets, or chart helpers. Never inline code a future lesson would duplicate.
+- **On-demand visual unit**: When the user asks for visual intuition on an abstract mechanism, build a self-contained, **mobile-first light-readable** interactive HTML lesson (`./lessons/NNNN-<dash-case-name>.html`, optional dark toggle, bilingual EN/ZH exam terms, Embodied AI analogies alongside everyday ones).
+- **Tightened Pedagogy & Scope Rules (`CMD-20261231-03`, supersedes 6-card sprawl)**:
+  1. **Explanation First**: Always present a clear, plain-language explanation of the core concept (and its `新知识 = 老知识 + 新变化` Delta Anchor) **BEFORE** showing any diagram or chart.
+  2. **Max 3 Cards / Sections**: Keep every visual lesson strictly to **at most 3 cards** focused tightly on the single requested concept. Do **NOT** add tangential/related topics or bloated optional labs that dilute focus.
+  3. **Pure Inline SVG (`0 <canvas>`) & Zero Missing Glyphs**: Use responsive inline `<svg viewBox="...">` and HTML/CSS cards only — **0 `<canvas>` elements** and no HiDPI DPR scaling loops. Avoid risky Unicode symbols inside SVG `<text>` (`✓`, `✔`, `✗`, `✘`, `❌`, `▯`, `□`) that render as tofu boxes on Linux/mobile; use crisp inline SVG `<path>` icons or clean ASCII instead, and leave generous margins so labels never overlap.
+  4. **Canonical Top Nav & Lint Gate**: Every lesson HTML MUST inherit the site-wide canonical top navigation bar (`<header class="ncp-topbar" data-ncp-nav="v1">`: `首页 / 教程 / PPT / 闪卡 / 图解 / 术语表` with `aria-current="page"` on `图解`). Keep `./lessons/` as the single source of truth (copied byte-for-byte into `./docs/lessons/` by `scripts/build_site.py`), embed `<meta name="ncp-cmd-id" content="CMD-...">` + `<!-- ncp-deploy-marker: ... -->`, and pass `python3 scripts/lint_pages.py` before PR merge or Pages deploy.
+- **Assets reuse (`./assets/`)**: Before authoring an HTML lesson, check `./assets/` and reuse shared stylesheets or helpers when non-trivial duplication exists.
 
 ---
 

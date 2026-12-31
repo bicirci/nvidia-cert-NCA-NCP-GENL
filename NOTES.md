@@ -4,7 +4,7 @@
 
 - **Curriculum Order**: Follow natural LLM lifecycle — 2 NCA foundation chapters (Ch 1–2) first, then 10 NCP professional chapters (Ch 3–12) in `kb/CURRICULUM.md`.
 - **Tutorial Style**: Reject fragmented bullet-point cheat sheets. Every section must read like a cohesive professional tutorial (O'Reilly / fast.ai / 3Blue1Brown style) with a running worked example, concrete numbers, and strict 6-part structure (`GEMINI.md`).
-- **Visuals**: Do NOT spam single-point HTML widgets upfront. Only generate **full-flow 3Blue1Brown-style interactive HTML lessons** (reusing `./assets/`) when the user explicitly asks for visual intuition on a concept.
+- **Visuals (Updated 2026-12-31, `CMD-20261231-03`)**: Do NOT spam single-point HTML widgets upfront, and reject sprawling 6+ card decks or bloated optional labs. Every on-demand interactive HTML lesson must: explain the core concept in plain language FIRST before any diagram, contain **at most 3 focused cards**, use pure inline `<svg>` (`0 <canvas>`, zero missing-glyph symbols like `✓`/`✗`/`▯`), and inherit the single canonical top navigation bar (`首页 / 教程 / PPT / 闪卡 / 图解 / 术语表`).
 - **Pacing & Mastery Gates**: Go point-by-point with 1 anti-leak Formative Check per point; run daily wrap-up (interleaved novel-scenario quiz + Feynman reverse teaching) once the day's points are cleared.
 - **Purchased Resources**: User owns **Preporato** (7 full mock exams + GPU Sandbox labs) — align chapter wrap-ups with corresponding Preporato labs and milestone tests.
 - **Language & Bilingual Exam Terms**: Teach and discuss in Chinese, AND **explicitly annotate every exam-relevant technical term bilingually** (`中文（English Term）`) on first appearance, syncing all new terms into `kb/GLOSSARY.md`.

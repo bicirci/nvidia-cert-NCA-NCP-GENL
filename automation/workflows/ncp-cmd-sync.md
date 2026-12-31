@@ -21,7 +21,7 @@
   - 严格遵守 `GEMINI.md` 证据门槛：仅将有作答/费曼证据支撑的掌握情况写入 `learning-records/NNNN-*.md`；
   - 过关则将 `automation/state.json` 的 `current_chapter_passed` 置为 `true`；薄弱点记入 `weak_topics`，错题记入 `kb/05-mistakes/`。
 - **`request_visual_lab` / `GENERATE_INTERACTIVE_LESSON` / `UPGRADE_SKILL_AND_REGENERATE_LESSON`**：
-  - 严格按 `GEMINI.md` 第二章第 3 节与 `.agents/skills/teach-ncp-genl/SKILL.md` 的 **6 卡纯 SVG 直觉分镜标准**（亮色移动端优先、0 `<canvas>`、双语考试术语、具身智能+日常类比、自由实验台后置、内嵌 `<meta name="ncp-cmd-id" content="...">` 部署标记）生成或重构 `lessons/NNNN-*.html`；
+  - 严格按 `GEMINI.md` 第二章第 3 节与 `.agents/skills/teach-ncp-genl/SKILL.md` 的 **≤ 3 卡纯 SVG 直觉图解标准**（先大白话讲核心概念再画图、0 `<canvas>`、无缺字 Unicode 符号、全站统一顶栏 `data-ncp-nav="v1"`、双语考试术语、具身智能+日常类比、内嵌 `<meta name="ncp-cmd-id" content="...">` 部署标记）生成或重构 `lessons/NNNN-*.html`；
   - 将 GitHub Pages 链接挂入 `TODAY_LINKS`。
 - **`log_preporato` / `LOG_PREPORATO`**：
   - 更新 `automation/state.json` 的 `latest_preporato_score`，并将错题归纳写入 `kb/05-mistakes/`。
