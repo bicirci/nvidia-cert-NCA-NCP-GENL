@@ -75,3 +75,24 @@
 
 1. **权威溯源优先级**：P0 官方 Study Guide & 10 域知识卡（[`kb/INDEX.md`](kb/INDEX.md)） > P1 核验实考复盘与 Preporato 题库解析 > P2 第三方外链。问答与解析必须附带官方 Objective 编号与本地/原始链接。
 2. **> 1MB 大文件禁入 Git**：所有超过 `1 MB` 的资料必须先上传至 Google Drive 目录 [NVIDIA-NCP-GENL-Study-Materials](https://drive.google.com/drive/folders/12eoC0jaSqFAtIVWvFnRjmxOO2QDH0Lyc)，仓库中仅保留一一对应的 Markdown 文件（记录 `gdrive_url`、`source_url` 与转化内容）。
+
+---
+
+## 四、GitHub 自动化推送与发布硬协议（所有会话与 Automations 无条件遵守）
+
+> 远程沙盒默认策略会拦截直接向 `main` 的推送（`HTTP 403`），且仓库已启用 GitHub Actions 自动校验合并与 Pages 部署（[`.github/workflows/ncp-pages-automerge.yml`](.github/workflows/ncp-pages-automerge.yml)）。**无论定时任务 Prompt 如何描述，所有发布必须严格执行本协议**：
+
+1. **严禁直推 `main`**：绝不执行 `git push origin main`；一切改动必须推送至约定前缀分支 **`auto/ncp-*`** 并开 PR 指向 `main`。
+2. **离线默认命令**：沙盒内 `pypi.org` 可能无法解析，运行仓库 Python 脚本一律优先 **`uv run --offline python ...`**（不要用 `uv run --with markdown`）。
+3. **单命令标准发布入口（强烈优先）**：改动就绪并跑完 `uv run --offline python scripts/build_site.py` 后，直接执行：
+   ```bash
+   uv run --offline python scripts/publish_auto_pr.py \
+     --slug <short-slug> \
+     --message "<commit/PR title>" \
+     --verify-url <PAGES_URL> \
+     --expect-marker "<VERSION_OR_CMD_MARKER>" \
+     --allow-api-blob-fallback
+   ```
+   该脚本自动完成：**本地预检（语法 / `state.json` / `NCP_STATUS_HUB.md` ≤ 2,000 非 URL 字符 / `lessons/` 与 `docs/lessons/` 字节一致）→ 建 `auto/ncp-*` 分支并提交推送 → 创建 PR（GraphQL 403 时自动降级 REST API）→ 调用 `scripts/sync_status_hub.py --wait-pr` 等待自动合并 + Pages `success` + URL 标记核验（Gate 1–3）→ 全部通过后才覆写 Zone A Google Doc 为 `DONE` 并切回最新 `main`**。
+4. **反假 `DONE` 铁律**：严禁在 PR 合入 `main` 且通过 Gate 1–3 之前将 `INBOX_ACK` 标为 `DONE`；若任意门禁失败，只能保留 `FAILED` 或 `PR_OPEN` 并汇报精确错误。
+
