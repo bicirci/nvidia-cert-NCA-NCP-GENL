@@ -29,6 +29,8 @@
 - 逐项执行后移入 `## Completed`，标注北京时间与结果摘要。
 
 ## Step 4：单命令发布与 3 门禁同步（严禁 `git push origin main`）
+> `automation/MEMORY.md` 冷区仅在长期边界/规范变更时顺手原地替换，常规晨间任务无需手改；热区 `AUTO-ACTIVE-CONTEXT` 会在发布前由 `publish_auto_pr.py` 自动刷新。
+
 调用 `scripts/publish_auto_pr.py`（遵守 `GEMINI.md` 第四节）：
 ```bash
 uv run --offline python scripts/publish_auto_pr.py \
