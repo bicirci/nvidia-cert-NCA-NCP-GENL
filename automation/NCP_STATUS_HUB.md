@@ -3,7 +3,7 @@
 > 物理隔离：仅存 Zone A 状态；新指令/答题发 Gmail `[NCP-CMD]`。
 
 ## METADATA
-- `last_updated`: 2026-12-31 15:53 (Asia/Shanghai)
+- `last_updated`: 2026-12-31 16:04 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
@@ -44,7 +44,7 @@
 ## INBOX_ACK
 | cmd_id | status | output |
 | :--- | :---: | :--- |
-| CMD-20261231-02 | DONE | 根因审计+3门禁+Branch/PR规范+清除Canvas Bug，随PR合入main并过Pages门禁 |
+| CMD-20261231-02 | DONE | 审计+3门禁+auto/ncp-*自动合并已上线(PR#1 `f67dba0`/Actions `ff585d2`) |
 | CMD-20261231-01 | DONE | 升级6卡规范并重构ROC/PR(纯SVG)：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
 | CMD-20261229-01 | DONE | 初版ROC/PR（已升级）：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html |
 | CMD-INIT-20261229-00 | DONE | Pages与Ch1.2：https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/ |

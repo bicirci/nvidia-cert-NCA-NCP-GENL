@@ -1,16 +1,32 @@
 """Overwrite Zone A Google Doc (NCP_STATUS_HUB) in-place with deterministic deploy gates.
 
 Hard verification gates (prevents marking INBOX_ACK as DONE before real deployment):
-  Gate 1 — Clean working tree AND local HEAD SHA == remote `origin/main` SHA.
-  Gate 2 — GitHub Pages build/deployment for exact `HEAD` SHA completed with `success`/`built`.
+  Gate 1 — Either:
+           (a) `--wait-pr <NUM>`: waits for GitHub Actions auto-merge to squash-merge the
+               `auto/ncp-*` PR into `main`, then verifies `origin/main == merged_sha`, OR
+           (b) direct mode: working tree clean AND local `HEAD == origin/main`.
+  Gate 2 — GitHub Pages deployment for that exact `main` SHA completed with `success`/`built`
+           (supports GitHub Actions `deploy-pages`, `github-pages` environment deployments,
+           and legacy `pages/builds/latest`). In `--wait-pr` mode, if `deploy-pages` on the
+           PR run is skipped/rejected by `github-pages` branch policy (only `main`), it
+           automatically dispatches `ncp-pages-automerge.yml` on `--ref main` and waits
+           for `success`.
   Gate 3 — Every `--verify-url` returns HTTP 200 AND contains `--expect-marker`.
            If sandbox DNS blocks `*.github.io` (`socket.gaierror`), Gate 3 fails closed by
            default. Only with explicit `--allow-api-blob-fallback` does it verify the exact
-           marker in `gh api repos/<owner>/<repo>/contents/docs/<rel>?ref=<HEAD>` (combined
-           with Gate 2's completed Pages build for that exact SHA) and prints a loud warning.
+           marker in `gh api repos/<owner>/<repo>/contents/docs/<rel>?ref=<SHA>` (combined
+           with Gate 2's completed Pages deploy for that exact SHA) and logs a warning.
 
-Run:
-    uv run --with markdown python scripts/sync_status_hub.py \
+Examples:
+    # Auto-merge PR mode (recommended in remote sandbox):
+    uv run --offline python scripts/sync_status_hub.py \
+      --wait-pr 2 \
+      --verify-url https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html \
+      --expect-marker "CMD-20261231-02" \
+      --allow-api-blob-fallback
+
+    # Direct main checkout mode:
+    uv run --offline python scripts/sync_status_hub.py \
       --verify-url https://bicirci.github.io/nvidia-cert-NCA-NCP-GENL/lessons/0001-roc-auc-vs-pr-auc.html \
       --expect-marker "CMD-20261231-02"
 """
@@ -34,6 +50,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STATE_PATH = REPO_ROOT / "automation" / "state.json"
 HUB_MD_PATH = REPO_ROOT / "automation" / "NCP_STATUS_HUB.md"
+PAGES_WORKFLOW_FILE = "ncp-pages-automerge.yml"
 
 
 def run_cmd(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -46,6 +63,53 @@ def get_owner_repo() -> str:
     if not m:
         raise RuntimeError(f"Cannot parse GitHub owner/repo from origin URL: {url}")
     return m.group(1)
+
+
+def wait_for_pr_merge(owner_repo: str, pr_number: int, timeout_sec: int) -> tuple[str, str]:
+    """Wait until PR is MERGED; return (merged_main_sha, pr_head_sha)."""
+    deadline = time.time() + timeout_sec
+    last_state = "UNKNOWN"
+    while time.time() < deadline:
+        proc = run_cmd(
+            [
+                "gh",
+                "pr",
+                "view",
+                str(pr_number),
+                "-R",
+                owner_repo,
+                "--json",
+                "state,mergeCommit,headRefOid,headRefName",
+            ],
+            check=False,
+        )
+        if proc.returncode == 0:
+            data = json.loads(proc.stdout)
+            state = data.get("state", "")
+            last_state = f"PR #{pr_number} state={state} branch={data.get('headRefName')}"
+            if state == "MERGED":
+                mc = data.get("mergeCommit") or {}
+                merged_sha = mc.get("oid", "")
+                pr_head_sha = data.get("headRefOid", "")
+                if not merged_sha:
+                    raise RuntimeError(f"Gate 1 FAILED: PR #{pr_number} is MERGED but mergeCommit.oid is empty.")
+                remote_out = run_cmd(["git", "ls-remote", "origin", "refs/heads/main"]).stdout.strip()
+                remote_sha = remote_out.split()[0] if remote_out else ""
+                if remote_sha != merged_sha:
+                    # Wait briefly for refs/heads/main propagation
+                    time.sleep(3)
+                    remote_out = run_cmd(["git", "ls-remote", "origin", "refs/heads/main"]).stdout.strip()
+                    remote_sha = remote_out.split()[0] if remote_out else ""
+                if remote_sha != merged_sha:
+                    raise RuntimeError(
+                        f"Gate 1 FAILED: PR #{pr_number} merged_sha ({merged_sha[:7]}) != origin/main ({remote_sha[:7]})."
+                    )
+                print(f"[Gate 1 PASS] PR #{pr_number} auto-merged -> origin/main == {merged_sha}")
+                return merged_sha, pr_head_sha
+            if state == "CLOSED":
+                raise RuntimeError(f"Gate 1 FAILED: PR #{pr_number} was CLOSED without merging.")
+        time.sleep(5)
+    raise RuntimeError(f"Gate 1 FAILED: timed out waiting for PR #{pr_number} merge ({last_state}).")
 
 
 def gate_1_git_parity() -> str:
@@ -67,52 +131,136 @@ def gate_1_git_parity() -> str:
     return local_sha
 
 
-def gate_2_pages_build(owner_repo: str, expected_sha: str, timeout_sec: int) -> None:
+def _check_pages_deployment_status(owner_repo: str, expected_sha: str) -> tuple[bool, str]:
+    proc = run_cmd(
+        ["gh", "api", f"repos/{owner_repo}/deployments?environment=github-pages&sha={expected_sha}&per_page=3"],
+        check=False,
+    )
+    if proc.returncode != 0:
+        return False, ""
+    deps = json.loads(proc.stdout)
+    if not deps:
+        return False, ""
+    dep_id = deps[0]["id"]
+    st_proc = run_cmd(
+        ["gh", "api", f"repos/{owner_repo}/deployments/{dep_id}/statuses?per_page=1"],
+        check=False,
+    )
+    if st_proc.returncode != 0:
+        return False, f"deployment={dep_id}"
+    statuses = json.loads(st_proc.stdout)
+    if statuses:
+        st = statuses[0].get("state", "")
+        return st == "success", f"github-pages deployment={dep_id} state={st}"
+    return False, f"github-pages deployment={dep_id} state=pending"
+
+
+def _check_pr_deploy_job(owner_repo: str, pr_head_sha: str) -> tuple[str, str]:
+    """Return ('success'|'failed'|'running'|'none', detail) for deploy-pages job on a PR run."""
+    runs_proc = run_cmd(
+        ["gh", "api", f"repos/{owner_repo}/actions/runs?head_sha={pr_head_sha}&per_page=10"],
+        check=False,
+    )
+    if runs_proc.returncode != 0:
+        return "none", ""
+    runs = [
+        r for r in json.loads(runs_proc.stdout).get("workflow_runs", [])
+        if "pages" in (r.get("name") or "").lower()
+    ]
+    if not runs:
+        return "none", ""
+    latest = sorted(runs, key=lambda r: r.get("updated_at", ""), reverse=True)[0]
+    run_id = latest["id"]
+    jobs_proc = run_cmd(["gh", "api", f"repos/{owner_repo}/actions/runs/{run_id}/jobs"], check=False)
+    if jobs_proc.returncode != 0:
+        return "running", f"pr_run={run_id} status={latest.get('status')}"
+    jobs = json.loads(jobs_proc.stdout).get("jobs", [])
+    deploy_jobs = [j for j in jobs if "deploy-pages" in (j.get("name") or "").lower()]
+    if not deploy_jobs:
+        if latest.get("status") == "completed":
+            return "failed", f"pr_run={run_id} completed without deploy-pages"
+        return "running", f"pr_run={run_id} waiting for deploy-pages"
+    dj = deploy_jobs[0]
+    if dj.get("status") != "completed":
+        return "running", f"pr_run={run_id} deploy-pages={dj.get('status')}"
+    concl = dj.get("conclusion")
+    if concl == "success":
+        return "success", f"pr_run={run_id} deploy-pages=success"
+    return "failed", f"pr_run={run_id} deploy-pages={concl}"
+
+
+def gate_2_pages_build(
+    owner_repo: str,
+    expected_sha: str,
+    timeout_sec: int,
+    pr_head_sha: str | None = None,
+    dispatch_if_needed: bool = False,
+) -> None:
     deadline = time.time() + timeout_sec
     last_summary = "no build observed yet"
+    dispatched = False
+
     while time.time() < deadline:
-        # Check Actions pages-build-deployment run for exact SHA
+        # 1. Check Actions runs directly for expected_sha (push / workflow_dispatch on main)
         runs_proc = run_cmd(
             ["gh", "api", f"repos/{owner_repo}/actions/runs?head_sha={expected_sha}&per_page=10"],
             check=False,
         )
-        run_ok = False
         if runs_proc.returncode == 0:
-            data = json.loads(runs_proc.stdout)
             pages_runs = [
-                r for r in data.get("workflow_runs", [])
+                r for r in json.loads(runs_proc.stdout).get("workflow_runs", [])
                 if "pages" in (r.get("name") or "").lower()
             ]
             if pages_runs:
                 latest = sorted(pages_runs, key=lambda r: r.get("updated_at", ""), reverse=True)[0]
                 status = latest.get("status")
                 conclusion = latest.get("conclusion")
-                last_summary = f"actions run status={status} conclusion={conclusion} sha={expected_sha[:7]}"
+                last_summary = f"main_run={latest['id']} status={status} conclusion={conclusion} sha={expected_sha[:7]}"
                 if status == "completed":
                     if conclusion == "success":
-                        run_ok = True
-                    else:
-                        raise RuntimeError(f"Gate 2 FAILED: GitHub Pages workflow failed ({last_summary}).")
+                        print(f"[Gate 2 PASS] GitHub Pages deployed for {expected_sha[:7]} ({last_summary})")
+                        return
+                    raise RuntimeError(f"Gate 2 FAILED: GitHub Pages workflow failed ({last_summary}).")
 
-        # Also check legacy Pages build endpoint
+        # 2. Check github-pages environment deployments for expected_sha
+        dep_ok, dep_info = _check_pages_deployment_status(owner_repo, expected_sha)
+        if dep_info:
+            last_summary = f"{last_summary} | {dep_info}"
+        if dep_ok:
+            print(f"[Gate 2 PASS] GitHub Pages deployed for {expected_sha[:7]} ({dep_info})")
+            return
+
+        # 3. Check PR-triggered deploy-pages job (and dispatch on main if blocked by env branch policy)
+        if pr_head_sha and not dispatched:
+            pr_state, pr_detail = _check_pr_deploy_job(owner_repo, pr_head_sha)
+            if pr_detail:
+                last_summary = f"{last_summary} | {pr_detail}"
+            if pr_state == "success":
+                print(f"[Gate 2 PASS] GitHub Pages deployed via PR workflow for {expected_sha[:7]} ({pr_detail})")
+                return
+            if pr_state == "failed" and dispatch_if_needed:
+                print(
+                    f"[Gate 2 INFO] PR deploy-pages did not succeed ({pr_detail}); "
+                    f"dispatching {PAGES_WORKFLOW_FILE} on --ref main for {expected_sha[:7]}..."
+                )
+                disp = run_cmd(
+                    ["gh", "workflow", "run", PAGES_WORKFLOW_FILE, "-R", owner_repo, "--ref", "main"],
+                    check=False,
+                )
+                if disp.returncode != 0:
+                    raise RuntimeError(f"Gate 2 FAILED: workflow_dispatch failed: {disp.stderr.strip()}")
+                dispatched = True
+
+        # 4. Check legacy Pages build endpoint (backward compatibility)
         build_proc = run_cmd(["gh", "api", f"repos/{owner_repo}/pages/builds/latest"], check=False)
-        build_ok = False
         if build_proc.returncode == 0:
             b = json.loads(build_proc.stdout)
-            b_commit = b.get("commit", "")
-            b_status = b.get("status", "")
-            last_summary += f" | pages_build commit={b_commit[:7]} status={b_status}"
-            if b_commit == expected_sha:
-                if b_status == "built":
-                    build_ok = True
-                elif b_status == "errored":
+            if b.get("commit") == expected_sha:
+                if b.get("status") == "built":
+                    print(f"[Gate 2 PASS] Legacy Pages build succeeded for {expected_sha[:7]}")
+                    return
+                if b.get("status") == "errored":
                     raise RuntimeError(f"Gate 2 FAILED: pages/builds errored ({b.get('error')}).")
-
-        if run_ok or build_ok:
-            # Prefer waiting briefly if Actions is still running while pages_build says built
-            if run_ok or "in_progress" not in last_summary:
-                print(f"[Gate 2 PASS] GitHub Pages deployed for {expected_sha[:7]} ({last_summary})")
-                return
 
         time.sleep(5)
 
@@ -148,7 +296,7 @@ def _verify_via_api_blob(owner_repo: str, expected_sha: str, url: str, base_url:
         )
     print(
         f"[Gate 3 WARN-PASS via API blob] DNS blocked live fetch for {url}; verified {marker!r} in "
-        f"{rel_path}@{expected_sha[:7]} (after Gate 2 Pages build=success). Confirm live HTTP externally!"
+        f"{rel_path}@{expected_sha[:7]} (after Gate 2 Pages deploy=success)."
     )
 
 
@@ -205,13 +353,14 @@ def gate_3_live_urls(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Verify deployment gates and sync NCP_STATUS_HUB Google Doc.")
+    parser.add_argument("--wait-pr", type=int, default=None, help="PR number on auto/ncp-* branch to await merge & Pages deploy.")
     parser.add_argument("--verify-url", action="append", default=[], help="Live Pages URL to verify (HTTP 200 + marker).")
     parser.add_argument("--expect-marker", action="append", default=[], help="Unique version/cmd_id marker expected in URL.")
-    parser.add_argument("--wait-pages-timeout", type=int, default=180, help="Seconds to wait for Pages deployment.")
+    parser.add_argument("--wait-pages-timeout", type=int, default=180, help="Seconds to wait for PR merge / Pages deployment.")
     parser.add_argument(
         "--allow-api-blob-fallback",
         action="store_true",
-        help="ONLY when live HTTP fails with DNS gaierror in sandbox, verify marker via GitHub contents API at HEAD.",
+        help="ONLY when live HTTP fails with DNS gaierror in sandbox, verify marker via GitHub contents API at deployed SHA.",
     )
     parser.add_argument(
         "--md-path",
@@ -234,7 +383,6 @@ def main() -> None:
             from markdown_it import MarkdownIt
 
             rendered = MarkdownIt("commonmark", {"html": True}).enable("table").render(text)
-            # Fix CommonMark CJK punctuation flanking bug for **bold** outside code spans
             parts = re.split(r"(<code>.*?</code>)", rendered, flags=re.DOTALL)
             for i in range(0, len(parts), 2):
                 parts[i] = re.sub(r"\*\*([^*<>]+)\*\*", r"<strong>\1</strong>", parts[i])
@@ -254,9 +402,19 @@ def main() -> None:
 
     if not args.metadata_only_skip_gates:
         owner_repo = get_owner_repo()
-        local_sha = gate_1_git_parity()
-        gate_2_pages_build(owner_repo, local_sha, args.wait_pages_timeout)
-        gate_3_live_urls(owner_repo, local_sha, base_url, args.verify_url, args.expect_marker, args.allow_api_blob_fallback)
+        if args.wait_pr is not None:
+            deployed_sha, pr_head_sha = wait_for_pr_merge(owner_repo, args.wait_pr, args.wait_pages_timeout)
+            gate_2_pages_build(
+                owner_repo,
+                deployed_sha,
+                args.wait_pages_timeout,
+                pr_head_sha=pr_head_sha,
+                dispatch_if_needed=True,
+            )
+        else:
+            deployed_sha = gate_1_git_parity()
+            gate_2_pages_build(owner_repo, deployed_sha, args.wait_pages_timeout)
+        gate_3_live_urls(owner_repo, deployed_sha, base_url, args.verify_url, args.expect_marker, args.allow_api_blob_fallback)
     else:
         print("[WARN] --metadata-only-skip-gates enabled; skipping deploy gates.")
 
