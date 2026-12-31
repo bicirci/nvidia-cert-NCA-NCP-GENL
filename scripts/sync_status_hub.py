@@ -1,6 +1,6 @@
 """Overwrite Zone A Google Doc (NCP_STATUS_HUB) in-place with deterministic deploy gates.
 
-Hard verification gates (prevents marking INBOX_ACK as DONE before real deployment):
+Hard verification gates (prevents marking a Linear Issue as Done before real deployment):
   Gate 1 — Either:
            (a) `--wait-pr <NUM>`: waits for GitHub Actions auto-merge to squash-merge the
                `auto/ncp-*` PR into `main`, then verifies `origin/main == merged_sha`, OR

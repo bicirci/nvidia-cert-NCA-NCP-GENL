@@ -3,7 +3,7 @@
 > 极简只读学习看板（由 Antigravity 单向覆写）；异步指令与执行回执已切换至 Linear（`GEM` / `NCP-GENL Sync` / `ncp-cmd`）。
 
 ## METADATA
-- `last_updated`: 2026-12-31 22:02 (Asia/Shanghai)
+- `last_updated`: 2026-12-31 22:18 (Asia/Shanghai)
 - `current_chapter`: 1.2（交叉验证与评估指标）
 - `completion_pct`: 4%（已过 1.1 / `LR-0001`）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
