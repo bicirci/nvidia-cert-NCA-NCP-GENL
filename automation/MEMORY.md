@@ -40,12 +40,12 @@
 
 ## 5. Active Context（自动刷新热区 · 禁止手改）
 <!-- AUTO-ACTIVE-CONTEXT:START -->
-- **Synced At**: 2027-01-01 11:52 (Asia/Shanghai)
+- **Synced At**: 2027-01-01 18:56 (Asia/Shanghai)
 - **Study State**: Ch `1.3` (`passed=False`, next=`1.4`, completion=`12%`, Preporato=`None`)
 - **Command Channel**: Linear `GEM` / `NCP-GENL Sync` (label `ncp-cmd`)
 - **Verified Learning Records (2)**: `0001-ml-preprocessing-regularization.md`, `0002-model-validation-metrics.md`
 - **Recent Merged Commits (`git log -n 3`)**:
+  - `2027-01-01 b04fc73` feat(skills): add index-style ncp-cmd-sync and ncp-daily-pregen skills (#14)
+  - `2027-01-01 4f9323f` feat(daily-pregen): pre-generate Ch 1.3 (neural networks, backprop, AdamW, transfer learning) (#13)
   - `2027-01-01 dcedf57` feat(learning): record GEM-4 Ch 1.2 quiz grading (LR-0002, mistakes, unlock Ch 1.3) (#12)
-  - `2026-12-31 ddd3106` chore(daily-pregen): refresh 2027-01-01 review reminder for Ch 1.2 (#11)
-  - `2026-12-31 5194fd1` feat(automation): adopt cold/hot layered MEMORY.md with auto Active Context refresh (#10)
 <!-- AUTO-ACTIVE-CONTEXT:END -->
