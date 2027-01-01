@@ -28,6 +28,13 @@ tags: [glossary, terminology, reference, nca-genl, ncp-genl]
 - **ROC-AUC vs. PR-AUC（Average Precision, AP）**：ROC 横轴 FPR $= \frac{FP}{FP+TN}$、纵轴 TPR，数学上等价于“随机抽 1 个正例和 1 个负例时模型把正例排在前面的概率”；PR 横轴 Recall、纵轴 Precision（随机基线等于正类占比 $\pi$，并非 0.5）。极端类别不平衡时 $TN$ 庞大易令 ROC-AUC 虚高，须配合 **PR-AUC / AP**。
 - **Ranking vs. Probability Calibration（排序能力 vs. 概率校准）**：AUC 仅衡量得分的先后排序（对所有预测分同时乘 0.1 或平移不会改变 AUC），不保证输出值等于真实发生概率；上线切分阈值 $\tau$ 前需结合业务误报/漏报代价校准阈值与概率。
 - **MSE / RMSE / MAE / $R^2$（均方误差 / 均方根误差 / 平均绝对误差 / 决定系数·解释方差比例）**：MSE/RMSE 平方重罚大误差，MAE 对离群值稳健；$R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$ 衡量模型相对“均值基线”解释的方差比例（测试集上可为负）。
+- **Forward Propagation & MLP（前向传播与多层感知机）**：输入依次经权重矩阵 $W$、偏置 $b$ 与非线性激活函数 $\sigma(Wx+b)$ 流向输出层的过程；若无非线性激活，多层线性叠加仍等价于单层 $W_{\text{eff}}x$。
+- **Logits & Softmax（未归一化原始得分与 Softmax 归一化）**：Logits 是输出层前的原始实数得分；$\text{Softmax}(z_i) = \frac{e^{z_i - m}}{\sum_j e^{z_j - m}}$（$m=\max_j z_j$）将其转为合法概率分布，减最大值 $m$ 防止 `exp` 上溢产生 `NaN`。
+- **Sigmoid / Tanh / ReLU / Dying ReLU / GELU / SiLU (Swish)**：Sigmoid 导数上限仅 `0.25`，深层易梯度消失；ReLU $= \max(0, z)$ 缓解正区饱和但可能引发负区永久归零的 **Dying ReLU（神经元死亡）**；GELU $= z\Phi(z)$（BERT/GPT）与 SiLU $= z \cdot \text{Sigmoid}(z)$（Llama/Nemotron SwiGLU）平滑可导且负区微弱非零。
+- **Backpropagation & Chain Rule（反向传播与链式法则）**：将损失函数梯度沿计算图从输出层反向逐层乘以局部导数分摊至各参数，前向缓存中间激活值供反向复用（训练显存大头）。
+- **Vanishing / Exploding Gradients（梯度消失 / 梯度爆炸）**：反向连乘多项 `<1` 局部导数导致底层学不动（用 ReLU/GELU/SiLU、残差连接 Residual Connection、LayerNorm/RMSNorm 缓解）；连乘 `>1` 导致权重飞散与 `NaN`（用梯度裁剪 Gradient Clipping、降学习率缓解）。
+- **Momentum / RMSProp / Adam / AdamW（动量 / 自适应均方根 / Adam / 解耦权重衰减 AdamW）**：Momentum 平滑一阶矩 $m_t$，RMSProp 用二阶矩 $v_t$ 自适应缩放步长，Adam 结合两者并做偏差修正；**AdamW** 将 L2 权重衰减解耦为 $(1 - \eta\lambda)w$，避免被二阶矩扭曲（FP32 优化器状态占 `8 bytes/param`）。
+- **Transfer Learning / Feature Extraction / Fine-Tuning / Catastrophic Forgetting（迁移学习 / 特征提取 / 微调 / 灾难性遗忘）**：复用预训练底座表征；小样本时冻结底座只训输出头（Feature Extraction），样本较充足时以低学习率解冻微调（Fine-Tuning），需防范冲掉通用知识的灾难性遗忘。
 
 ## 核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）
 - **TTFT / ITL (TPOT)**：Time To First Token（首字延迟，由 Compute-bound 的 Prefill 决定）/ Inter-Token Latency（生成阶段每 token 延迟，由 Memory-bandwidth-bound 的 Decode 决定）。

@@ -24,11 +24,42 @@ try:
 except ModuleNotFoundError:
     _md_mod = None
 
+try:
+    from markdown_it import MarkdownIt as _MarkdownIt
+except ModuleNotFoundError:
+    _MarkdownIt = None
+
 
 def _render_md(text: str) -> str:
-    if _md_mod is None:
-        raise RuntimeError("Python `markdown` package is required to render tutorials/glossary cleanly (CJK bold).")
-    return _md_mod.markdown(text, extensions=["fenced_code", "tables", "toc", "sane_lists"])
+    if _md_mod is not None:
+        return _md_mod.markdown(text, extensions=["fenced_code", "tables", "toc", "sane_lists"])
+    if _MarkdownIt is None:
+        raise RuntimeError("Neither `markdown` nor `markdown-it-py` is available offline.")
+
+    # Protect fenced and inline code spans before CJK-safe **bold** conversion
+    stashed: dict[str, str] = {}
+    idx = 0
+
+    def _stash(m: re.Match[str]) -> str:
+        nonlocal idx
+        key = f"@@MDFB{idx}@@"
+        idx += 1
+        stashed[key] = m.group(0)
+        return key
+
+    pre = re.sub(r"```[\s\S]*?```", _stash, text)
+    pre = re.sub(r"`[^`\n]+`", _stash, pre)
+    # Python-Markdown style bold: avoids CommonMark CJK punctuation flanking bugs
+    pre = re.sub(r"\*\*([^\n]+?)\*\*", lambda m: f"<strong>{m.group(1)}</strong>", pre)
+    # Note: convert standalone inline code inside <strong> cleanly after restoring
+    for k, v in stashed.items():
+        if v.startswith("`") and not v.startswith("```"):
+            inner = html.escape(v[1:-1])
+            pre = pre.replace(k, f"<code>{inner}</code>")
+        else:
+            pre = pre.replace(k, v)
+    md_it = _MarkdownIt("commonmark", {"html": True}).enable(["table"])
+    return md_it.render(pre)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs"
@@ -257,9 +288,9 @@ def md_to_html_with_math(md_text: str) -> str:
 
 CANONICAL_NAV: list[tuple[str, str, str]] = [
     ("home", "首页", "index.html"),
-    ("tutorials", "教程", "tutorials/ch01-02-model-validation-metrics.html"),
-    ("slides", "PPT", "slides/ch01-02.html"),
-    ("flashcards", "闪卡", "flashcards/ch01-02.html"),
+    ("tutorials", "教程", "tutorials/ch01-03-neural-networks-backprop.html"),
+    ("slides", "PPT", "slides/ch01-03.html"),
+    ("flashcards", "闪卡", "flashcards/ch01-03.html"),
     ("lessons", "图解", "lessons/index.html"),
     ("glossary", "术语表", "glossary.html"),
 ]
@@ -393,8 +424,8 @@ def build_tutorials() -> list[dict[str, str]]:
         title = meta.get("title", slug)
         section = meta.get("section", slug)
         out_path = out_dir / f"{slug}.html"
-        if _md_mod is None and out_path.exists():
-            print(f"[WARN] `markdown` unavailable offline; refreshing canonical top-nav in {out_path.relative_to(REPO_ROOT)}.")
+        if _md_mod is None and _MarkdownIt is None and out_path.exists():
+            print(f"[WARN] markdown renderer unavailable offline; refreshing canonical top-nav in {out_path.relative_to(REPO_ROOT)}.")
             patched = patch_canonical_nav_in_html(out_path.read_text(encoding="utf-8"), active="tutorials", depth=1)
             out_path.write_text(patched, encoding="utf-8")
             items.append({"slug": slug, "section": section, "title": title, "href": f"tutorials/{slug}.html"})
@@ -410,6 +441,9 @@ def build_tutorials() -> list[dict[str, str]]:
         if section == "1.2":
             nav_footer_parts.append('<a class="btn btn-primary" href="../slides/ch01-02.html">📊 打开本节总结 PPT</a>')
             nav_footer_parts.append('<a class="btn" href="../flashcards/ch01-02.html">🃏 本节翻页闪卡</a>')
+        elif section == "1.3":
+            nav_footer_parts.append('<a class="btn btn-primary" href="../slides/ch01-03.html">📊 打开本节总结 PPT</a>')
+            nav_footer_parts.append('<a class="btn" href="../flashcards/ch01-03.html">🃏 本节翻页闪卡</a>')
         if idx + 1 < len(md_files):
             next_slug = md_files[idx + 1].stem
             nav_footer_parts.append(f'<a class="btn btn-primary" href="{next_slug}.html">下一节 →</a>')
@@ -432,8 +466,8 @@ def build_tutorials() -> list[dict[str, str]]:
 
 def build_glossary() -> None:
     out_path = DOCS_DIR / "glossary.html"
-    if _md_mod is None and out_path.exists():
-        print(f"[WARN] `markdown` unavailable offline; refreshing canonical top-nav in {out_path.relative_to(REPO_ROOT)}.")
+    if _md_mod is None and _MarkdownIt is None and out_path.exists():
+        print(f"[WARN] markdown renderer unavailable offline; refreshing canonical top-nav in {out_path.relative_to(REPO_ROOT)}.")
         patched = patch_canonical_nav_in_html(out_path.read_text(encoding="utf-8"), active="glossary", depth=0)
         out_path.write_text(patched, encoding="utf-8")
         return
@@ -738,6 +772,284 @@ def build_flashcards_ch01_02() -> None:
     )
 
 
+def build_slides_ch01_03() -> None:
+    out_dir = DOCS_DIR / "slides"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    slides = [
+        {
+            "tag": "第 1 章 · 第 3 节 每日总结 PPT",
+            "title": "为什么具身大模型微调会突然爆出 NaN？",
+            "subtitle": "前向传播 · 激活函数 · 反向传播 · AdamW 优化器 · 迁移学习（具身智能主线）",
+            "bullets": [
+                "<strong>热点倒挖</strong>：微调 VLA 具身模型时常遇 Loss 卡死不动或爆 <code>NaN</code> → 底层考激活、梯度流与优化器",
+                "<strong>增量公式</strong>：现代深度学习 = 1.1/1.2 线性拟合与评估 + [非线性激活 + 反向传播 + AdamW + 迁移学习]",
+                "<strong>考纲覆盖</strong>：NCA 核心 ML 1.4/1.5、数据分析 2.2 → 直通 NCP D01 / D05 / D07 显存与微调",
+            ],
+            "footer": "左右滑动或点击下方按钮翻页 · 1 / 7",
+        },
+        {
+            "tag": "01 · 前向传播（Forward Propagation）",
+            "title": "没有非线性激活，100 层依然等价于 1 层线性！",
+            "subtitle": "人工神经元 z = Wx + b · 多层感知机（MLP） · $W_2(W_1 x) = (W_2 W_1)x$",
+            "bullets": [
+                "<strong>矩阵结合律瓶颈</strong>：去掉非线性激活，任意深度的纯线性堆叠都能合并为单个矩阵 $W_{\\text{eff}} x$",
+                "<strong>无法表达弯曲边界</strong>：机械臂需组合摄像头像素与腕部力矩判断“绕行还是急停”，必须靠非线性折弯空间",
+                "<strong>前向缓存伏笔</strong>：框架会在前向传播中缓存各层激活值 $a_l, z_l$ 供反向复用（第 5 章 D07 显存大头！）",
+            ],
+            "footer": "2 / 7",
+        },
+        {
+            "tag": "02 · 五大激活函数与输出归一化",
+            "title": "Sigmoid / Tanh → ReLU → GELU / SiLU & Softmax",
+            "subtitle": "从导数饱和与 Dying ReLU 一路演化到现代大模型标准组件",
+            "bullets": [
+                "<strong>Sigmoid / Tanh</strong>：两端饱和，Sigmoid 导数上限仅 <code>0.25</code> → 深层连乘极易梯度消失",
+                "<strong>ReLU</strong> $= \\max(0, z)$：正半轴恒定斜率 <code>1</code>，但负区总输入 $\\le 0$ 会引发永久停更的 <strong>Dying ReLU</strong>",
+                "<strong>GELU 与 SiLU（Swish）</strong>：平滑可导且负区微弱非零；<strong>BERT/GPT</strong> 用 GELU，<strong>Llama/Nemotron SwiGLU</strong> 用 SiLU",
+                "<strong>稳定 Softmax</strong>：$\\frac{e^{z_i - m}}{\\sum_j e^{z_j - m}}$（$m=\\max z_j$）把 Logits 转合法概率，防 <code>exp(2000)=inf</code> 报 <code>NaN</code>",
+            ],
+            "footer": "3 / 7",
+        },
+        {
+            "tag": "03 · 反向传播（Backpropagation）与链式法则",
+            "title": "从末端误差逐层“追责”：10 层 Sigmoid 连乘缩成 9.54e-7",
+            "subtitle": "$\\frac{\\partial L}{\\partial w_1} = \\frac{\\partial L}{\\partial \\hat{y}} \\cdot \\frac{\\partial \\hat{y}}{\\partial a_1} \\cdot \\frac{\\partial a_1}{\\partial z_1} \\cdot \\frac{\\partial z_1}{\\partial w_1}$",
+            "bullets": [
+                "<strong>梯度消失</strong>：10 层 Sigmoid 最乐观导数连乘 $0.25^{10} \\approx \\mathbf{9.54 \\times 10^{-7}}$，浅层权重彻底卡死",
+                "<strong>梯度爆炸</strong>：若每层因子 <code>1.5</code>，10 层连乘涨至 $1.5^{10} \\approx \\mathbf{57.67}$，单步更新甩飞参数出 <code>NaN</code>",
+                "<strong>四件标准武器</strong>：① ReLU/GELU/SiLU ② <strong>残差连接</strong>（+1 梯度高速路）③ LayerNorm/RMSNorm ④ <strong>梯度裁剪</strong>",
+            ],
+            "footer": "4 / 7",
+        },
+        {
+            "tag": "04 · 微型网络手算走查（夹持力回归）",
+            "title": "学习率 $\\eta=0.1$ 过冲翻车 vs. $\\eta=0.01$ 稳步收敛",
+            "subtitle": "输入 $x=2, y=10\\text{ N}, w_1=0.5, w_2=2.0$，隐藏层 ReLU，$L=\\frac{1}{2}(\\hat{y}-y)^2$",
+            "bullets": [
+                "<strong>前向</strong>：$z_1=1.0 \\to a_1=1.0 \\to \\hat{y}=2.0\\text{ N} \\to L=\\mathbf{32.0}$",
+                "<strong>反向</strong>：$\\frac{\\partial L}{\\partial \\hat{y}}=-8, \\frac{\\partial L}{\\partial w_2}=-8, \\frac{\\partial L}{\\partial w_1}=-32$",
+                "<strong>错误步长（$\\eta=0.1$）</strong>：$w_1'=3.70, w_2'=2.80 \\Rightarrow \\hat{y}'=20.72\\text{ N}$，$L$ 反升至 <strong>57.46</strong>！",
+                "<strong>稳健步长（$\\eta=0.01$）</strong>：首步 $L=\\mathbf{21.71}$，连跑 5 步 $\\hat{y} \\to 8.14\\text{ N}, L \\to \\mathbf{1.73}$",
+            ],
+            "footer": "5 / 7",
+        },
+        {
+            "tag": "05 · 优化器演化与迁移学习",
+            "title": "为什么标配是 AdamW + 冻结预训练底座？",
+            "subtitle": "Adam = Momentum($m_t$) + RMSProp($v_t$) + 偏差修正 · AdamW 再解耦权重衰减",
+            "bullets": [
+                "<strong>Adam+L2 隐患</strong>：$\\lambda w$ 塞进梯度后被 $\\sqrt{\\hat{v}_t}$ 除掉扭曲衰减（纯衰减测试首步误缩 <code>0.10</code> 而非 <code>0.01</code>）",
+                "<strong>AdamW</strong>：$w_t = (1-\\eta\\lambda)w_{t-1} - \\eta \\frac{\\hat{m}_t}{\\sqrt{\\hat{v}_t}+\\epsilon}$；FP32 状态 <code>m,v</code> 占 <strong>8 bytes/param</strong>",
+                "<strong>迁移学习（Feature Extraction）</strong>：小样本冻结底座（<code>requires_grad=False</code>），只训输出头防过拟合",
+                "<strong>Fine-Tuning 与灾难性遗忘</strong>：解冻须用小 <code>10–100×</code> 的学习率，衔接第 6 章 LoRA",
+            ],
+            "footer": "6 / 7",
+        },
+        {
+            "tag": "06 · 考场秒杀雷达 & 下一步行动",
+            "title": "4 条直通 NCA / NCP 考场的决策铁律",
+            "subtitle": "衔接第 4 章 Transformer、第 5 章 D07 显存与第 6 章 D05 LoRA",
+            "bullets": [
+                "① 无激活多层线性等价单层；BERT/GPT 用 <strong>GELU</strong>，Llama/Nemotron 用 <strong>SiLU</strong>，多分类用稳定 <strong>Softmax</strong>",
+                "② Loss 爆 <code>NaN</code> → <strong>梯度裁剪 + 降学习率 + Norm</strong>；学不动 → <strong>平滑激活 + 残差连接 + Norm</strong>",
+                "③ 大模型微调优化器锁定 <strong>AdamW</strong>（解耦权重衰减 + 注意 8 B/param FP32 优化器显存）",
+                "④ <strong>今日行动</strong>：在 Linear 提交 1.3 主测 + <code>LR-0001/0002</code> 间隔抽查 + 费曼复述 → 解锁 <strong>1.4 文本与 RAPIDS</strong>！",
+            ],
+            "footer": "7 / 7 · 完成！",
+        },
+    ]
+
+    slides_html = []
+    for i, s in enumerate(slides):
+        lis = "".join(f"<li>{b}</li>" for b in s["bullets"])
+        slides_html.append(f"""
+        <section class="slide {'active' if i == 0 else ''}" data-idx="{i}">
+          <div class="slide-inner card">
+            <span class="pill">{s['tag']}</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">{s['title']}</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">{s['subtitle']}</p>
+            <ul class="slide-list">{lis}</ul>
+            <div class="slide-foot muted">{s['footer']}</div>
+          </div>
+        </section>
+        """)
+
+    extra_css = """
+    <style>
+      .deck-wrap { max-width: 820px; margin: 0 auto; padding: 1rem 0.9rem 2rem; }
+      .slide { display: none; animation: fadeIn 0.22s ease; }
+      .slide.active { display: block; }
+      .slide-inner { min-height: 62vh; display: flex; flex-direction: column; justify-content: space-between; padding: 1.4rem 1.35rem; }
+      .slide-list { padding-left: 1.25rem; margin: 0.4rem 0 auto; font-size: 0.98rem; }
+      .slide-list li { margin: 0.65rem 0; }
+      .slide-foot { margin-top: 1.2rem; padding-top: 0.7rem; border-top: 1px solid var(--border); font-size: 0.8rem; }
+      .deck-controls { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.9rem; }
+      .dots { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
+      .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--border); border: none; cursor: pointer; padding: 0; }
+      .dot.active { background: var(--accent); width: 22px; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+    """
+    dots_html = "".join(
+        f'<button class="dot {"active" if i == 0 else ""}" onclick="goSlide({i})" aria-label="Slide {i+1}"></button>'
+        for i in range(len(slides))
+    )
+    body = f"""
+    <!-- ncp-deploy-marker: DAILY-CH01-03-20270101 -->
+    {extra_css}
+    <main class="deck-wrap" id="deck">
+      {''.join(slides_html)}
+      <div class="deck-controls">
+        <button class="btn" onclick="moveSlide(-1)">← 上一页</button>
+        <div class="dots" id="dots">{dots_html}</div>
+        <button class="btn btn-primary" onclick="moveSlide(1)">下一页 →</button>
+      </div>
+    </main>
+    <script>
+      let cur = 0;
+      const slides = [...document.querySelectorAll('.slide')];
+      const dots = [...document.querySelectorAll('.dot')];
+      function goSlide(n) {{
+        cur = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+        dots.forEach((d, i) => d.classList.toggle('active', i === cur));
+      }}
+      function moveSlide(delta) {{ goSlide(cur + delta); }}
+      document.addEventListener('keydown', e => {{
+        if (e.key === 'ArrowRight' || e.key === ' ') moveSlide(1);
+        if (e.key === 'ArrowLeft') moveSlide(-1);
+      }});
+      let tx = 0;
+      const deck = document.getElementById('deck');
+      deck.addEventListener('touchstart', e => {{ tx = e.changedTouches[0].screenX; }}, {{ passive: true }});
+      deck.addEventListener('touchend', e => {{
+        const dx = e.changedTouches[0].screenX - tx;
+        if (dx < -45) moveSlide(1);
+        if (dx > 45) moveSlide(-1);
+      }}, {{ passive: true }});
+    </script>
+    """
+    (out_dir / "ch01-03.html").write_text(
+        page_shell("Ch 1.3 总结 PPT · 神经网络与 AdamW", body, active="slides", depth=1),
+        encoding="utf-8",
+    )
+
+
+def build_flashcards_ch01_03() -> None:
+    out_dir = DOCS_DIR / "flashcards"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cards = [
+        {
+            "term": "非线性激活：ReLU / GELU / SiLU",
+            "delta": "老知识：Sigmoid(上限导数0.25)与多层线性 ｜ 旧瓶颈：无激活退化单层、Sigmoid饱和、ReLU负区永久死掉(Dying ReLU) ｜ 新变化：GELU(BERT/GPT)与SiLU(Llama/Nemotron SwiGLU)平滑可导且负区微弱非零。",
+            "scenario": "深层 VLA 具身模型特征层若保留 Sigmoid，浅层视觉权重将因梯度衰减完全学不动。",
+            "trap": "去掉所有中间激活后，100 层 MLP 仍等价于 1 层线性矩阵 W_eff·x。",
+        },
+        {
+            "term": "数值稳定 Softmax（Stable Softmax）",
+            "delta": "老知识：原始 Logits 实数得分 ｜ 旧瓶颈：直接算 exp(z) 遇到大数(如2000)会上溢成 inf/NaN ｜ 新变化：先减最大值 m=max(z)，即 exp(z_i - m) / sum(exp(z_j - m))，概率结果不变。",
+            "scenario": "机械臂 3 类动作输出层 {绕行, 轻抓, 急停} 及 Transformer 注意力权重行归一化。",
+            "trap": "PyTorch CrossEntropyLoss 已内置 Log-Softmax，切勿在输入前重复套一层 Softmax！",
+        },
+        {
+            "term": "反向传播与梯度消失 / 爆炸",
+            "delta": "老知识：单层求导 ｜ 旧瓶颈：多层网络需给深层权重追责，连乘 <1 萎缩、连乘 >1 爆炸 ｜ 新变化：链式法则复用前向缓存激活值；用非饱和激活+残差连接+Norm+梯度裁剪护航。",
+            "scenario": "10 层 Sigmoid 导数连乘缩成 9.54e-7；因子 1.5 连乘 10 层炸至 57.67 报 NaN。",
+            "trap": "前向缓存的中间激活值正是训练阶段显存暴涨主因（第 5 章 Activation Checkpointing）。",
+        },
+        {
+            "term": "AdamW 优化器（解耦权重衰减）",
+            "delta": "老知识：Momentum(m_t) + RMSProp(v_t) = Adam ｜ 旧瓶颈：Adam+L2 把 λw 塞进梯度后被 √v_t 缩放扭曲 ｜ 新变化：将权重衰减解耦为 (1-ηλ)w，与自适应梯度步分离。",
+            "scenario": "LLM/VLA 预训练与微调标配；纯衰减首步 test(g=0, lr=0.1, wd=0.1) Adam+L2 误缩 0.10，AdamW 准确缩 0.01。",
+            "trap": "FP32 AdamW 状态 m 和 v 额外占用 8 bytes/param 显存（微调大模型不可忽略）。",
+        },
+        {
+            "term": "迁移学习：特征提取 vs. 微调",
+            "delta": "老知识：从零随机初始化训练 ｜ 旧瓶颈：1,500 条真机轨迹喂不饱亿级参数必严重过拟合 ｜ 新变化：复用预训练底座，小样本冻结底座(requires_grad=False)只训输出头；数据充足再低学习率解冻。",
+            "scenario": "仓库机械臂用 1,500 张真机图适配预训练视觉骨干识别 3 类抓取动作。",
+            "trap": "解冻微调若使用过大学习率会冲掉预训练通用知识，引发灾难性遗忘（Catastrophic Forgetting）。",
+        },
+    ]
+    cards_json = json.dumps(cards, ensure_ascii=False)
+    extra_css = """
+    <style>
+      .fc-wrap { max-width: 680px; margin: 0 auto; padding: 1.1rem 0.9rem 2.5rem; }
+      .fc-stage { perspective: 1100px; margin: 1rem 0; }
+      .fc-card {
+        position: relative; width: 100%; min-height: 310px;
+        transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.2,.8,.2,1);
+        cursor: pointer;
+      }
+      .fc-card.flipped { transform: rotateY(180deg); }
+      .fc-face {
+        position: absolute; inset: 0; backface-visibility: hidden;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 1rem;
+        padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .fc-back { transform: rotateY(180deg); }
+      .fc-block { margin: 0.45rem 0; font-size: 0.92rem; }
+      .fc-trap { background: var(--warn-bg); color: var(--warn-text); padding: 0.55rem 0.75rem; border-radius: 0.55rem; font-size: 0.86rem; font-weight: 600; }
+    </style>
+    """
+    body = f"""
+    <!-- ncp-deploy-marker: DAILY-CH01-03-20270101 -->
+    {extra_css}
+    <main class="fc-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <span class="pill">Ch 1.3 今日 5 张闪卡</span>
+        <span id="fc-counter" class="muted" style="font-size:0.85rem;">1 / 5</span>
+      </div>
+      <div class="fc-stage">
+        <div id="fc-card" class="fc-card" onclick="flipCard()">
+          <div class="fc-face fc-front">
+            <span class="muted" style="font-size:0.78rem;">正面 · 点击卡片翻转查看增量公式与陷阱</span>
+            <div>
+              <h2 id="fc-term" style="font-size:1.3rem;margin:0 0 0.75rem;line-height:1.35;"></h2>
+              <p id="fc-scene-q" class="muted" style="font-size:0.92rem;margin:0;"></p>
+            </div>
+            <span class="muted" style="font-size:0.78rem;">先在脑中用「老知识 + 旧瓶颈 + 新变化」复述一遍再翻面</span>
+          </div>
+          <div class="fc-face fc-back">
+            <span class="muted" style="font-size:0.78rem;">背面 · 增量公式与考试陷阱</span>
+            <div>
+              <div class="fc-block"><strong>增量公式：</strong><span id="fc-delta"></span></div>
+              <div class="fc-block"><strong>具身场景：</strong><span id="fc-scene"></span></div>
+            </div>
+            <div class="fc-trap">⚠️ 考试陷阱：<span id="fc-trap"></span></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:0.6rem;">
+        <button class="btn" onclick="stepCard(-1)">← 上一张</button>
+        <button class="btn" onclick="flipCard()">🔄 翻转</button>
+        <button class="btn btn-primary" onclick="stepCard(1)">下一张 →</button>
+      </div>
+    </main>
+    <script>
+      const CARDS = {cards_json};
+      let idx = 0;
+      const cardEl = document.getElementById('fc-card');
+      function renderCard() {{
+        cardEl.classList.remove('flipped');
+        const c = CARDS[idx];
+        document.getElementById('fc-counter').textContent = `${{idx + 1}} / ${{CARDS.length}}`;
+        document.getElementById('fc-term').textContent = c.term;
+        document.getElementById('fc-scene-q').textContent = '具身微场景思考：' + c.scenario;
+        document.getElementById('fc-delta').textContent = c.delta;
+        document.getElementById('fc-scene').textContent = c.scenario;
+        document.getElementById('fc-trap').textContent = c.trap;
+      }}
+      function flipCard() {{ cardEl.classList.toggle('flipped'); }}
+      function stepCard(d) {{ idx = (idx + d + CARDS.length) % CARDS.length; renderCard(); }}
+      renderCard();
+    </script>
+    """
+    (out_dir / "ch01-03.html").write_text(
+        page_shell("Ch 1.3 翻页闪卡", body, active="flashcards", include_katex=False, depth=1),
+        encoding="utf-8",
+    )
+
+
 def build_lessons_hub() -> list[dict[str, str]]:
     out_dir = DOCS_DIR / "lessons"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -748,9 +1060,12 @@ def build_lessons_hub() -> list[dict[str, str]]:
             if old_file.name != "index.html" and old_file.name not in expected:
                 old_file.unlink()
         for html_file in sorted(LESSONS_DIR.glob("*.html")):
-            shutil.copy2(html_file, out_dir / html_file.name)
             raw = html_file.read_text(encoding="utf-8", errors="ignore")
-            m = re.search(r"<title>(.*?)</title>", raw, re.IGNORECASE | re.DOTALL)
+            patched = patch_canonical_nav_in_html(raw, active="lessons", depth=1)
+            if patched != raw:
+                html_file.write_text(patched, encoding="utf-8")
+            shutil.copy2(html_file, out_dir / html_file.name)
+            m = re.search(r"<title>(.*?)</title>", patched, re.IGNORECASE | re.DOTALL)
             title = m.group(1).strip() if m else html_file.stem
             items.append({"name": html_file.stem, "title": title, "href": f"lessons/{html_file.name}"})
 
@@ -799,18 +1114,19 @@ def build_index(tutorials: list[dict[str, str]], lessons: list[dict[str, str]]) 
     )
     latest_lesson_href = lessons[-1]["href"] if lessons else "lessons/index.html"
     body = f"""
+    <!-- ncp-deploy-marker: DAILY-CH01-03-20270101 -->
     <main class="container">
       <section class="card" style="margin-bottom:1.25rem;border-color:var(--accent);">
-        <span class="pill">今日学习焦点 · Chapter 1.2</span>
-        <h1 style="font-size:1.45rem;margin:0.6rem 0 0.4rem;">交叉验证与统计评估指标体系</h1>
+        <span class="pill">今日学习焦点 · Chapter 1.3</span>
+        <h1 style="font-size:1.45rem;margin:0.6rem 0 0.4rem;">前向传播、激活函数、反向传播与 AdamW</h1>
         <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">
-          具身智能机械臂碰撞预警与夹持力预测主线 · 覆盖 NCA 1.5 / 2.2，直通 NCP D06 评估与 D10 安全护栏。
+          具身智能 VLA 与机械臂控制主线 · 覆盖 NCA 1.4 / 1.5，直通 NCP D01（Transformer）、D05（LoRA）与 D07（显存账本）。
         </p>
         <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
-          <a class="btn btn-primary" href="tutorials/ch01-02-model-validation-metrics.html">📖 今日教程 HTML</a>
-          <a class="btn" href="slides/ch01-02.html">📊 滑动总结 PPT</a>
-          <a class="btn" href="flashcards/ch01-02.html">🃏 翻页闪卡 (5张)</a>
-          <a class="btn btn-primary" href="{latest_lesson_href}">🔍 3 卡纯 SVG 图解（ROC vs PR）</a>
+          <a class="btn btn-primary" href="tutorials/ch01-03-neural-networks-backprop.html">📖 今日教程 HTML</a>
+          <a class="btn" href="slides/ch01-03.html">📊 滑动总结 PPT</a>
+          <a class="btn" href="flashcards/ch01-03.html">🃏 翻页闪卡 (5张)</a>
+          <a class="btn" href="{latest_lesson_href}">🔍 3 卡纯 SVG 图解（ROC vs PR）</a>
           <a class="btn" href="glossary.html">📚 双语术语表</a>
         </div>
       </section>
@@ -839,6 +1155,8 @@ def main() -> None:
     build_glossary()
     build_slides_ch01_02()
     build_flashcards_ch01_02()
+    build_slides_ch01_03()
+    build_flashcards_ch01_03()
     lessons = build_lessons_hub()
     build_index(tutorials, lessons)
     print(f"Built GitHub Pages site in {DOCS_DIR} ({len(tutorials)} tutorials, {len(lessons)} lessons).")

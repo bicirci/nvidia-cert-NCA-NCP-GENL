@@ -31,9 +31,9 @@ LESSONS_DIR = REPO_ROOT / "lessons"
 
 CANONICAL_NAV: list[tuple[str, str, str]] = [
     ("home", "首页", "index.html"),
-    ("tutorials", "教程", "tutorials/ch01-02-model-validation-metrics.html"),
-    ("slides", "PPT", "slides/ch01-02.html"),
-    ("flashcards", "闪卡", "flashcards/ch01-02.html"),
+    ("tutorials", "教程", "tutorials/ch01-03-neural-networks-backprop.html"),
+    ("slides", "PPT", "slides/ch01-03.html"),
+    ("flashcards", "闪卡", "flashcards/ch01-03.html"),
     ("lessons", "图解", "lessons/index.html"),
     ("glossary", "术语表", "glossary.html"),
 ]

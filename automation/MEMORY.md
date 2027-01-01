@@ -40,12 +40,12 @@
 
 ## 5. Active Context（自动刷新热区 · 禁止手改）
 <!-- AUTO-ACTIVE-CONTEXT:START -->
-- **Synced At**: 2027-01-01 11:37 (Asia/Shanghai)
-- **Study State**: Ch `1.2` (`passed=True`, next=`1.3`, completion=`8%`, Preporato=`None`)
+- **Synced At**: 2027-01-01 11:52 (Asia/Shanghai)
+- **Study State**: Ch `1.3` (`passed=False`, next=`1.4`, completion=`12%`, Preporato=`None`)
 - **Command Channel**: Linear `GEM` / `NCP-GENL Sync` (label `ncp-cmd`)
 - **Verified Learning Records (2)**: `0001-ml-preprocessing-regularization.md`, `0002-model-validation-metrics.md`
 - **Recent Merged Commits (`git log -n 3`)**:
+  - `2027-01-01 dcedf57` feat(learning): record GEM-4 Ch 1.2 quiz grading (LR-0002, mistakes, unlock Ch 1.3) (#12)
   - `2026-12-31 ddd3106` chore(daily-pregen): refresh 2027-01-01 review reminder for Ch 1.2 (#11)
   - `2026-12-31 5194fd1` feat(automation): adopt cold/hot layered MEMORY.md with auto Active Context refresh (#10)
-  - `2026-12-31 4ed54b3` chore(automation): finalize GEM-3 Linear cutover & retire fetch_ncp_cmds.py (#9)
 <!-- AUTO-ACTIVE-CONTEXT:END -->

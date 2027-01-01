@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 1.3 总结 PPT · 神经网络与 AdamW · NCP-GENL 备考</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #76b900;
+  --accent-strong: #5a8f00;
+  --accent-soft: rgba(118, 185, 0, 0.12);
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+}
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #8cd600;
+  --accent-strong: #a3e635;
+  --accent-soft: rgba(140, 214, 0, 0.14);
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.topbar-brand { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+.topbar-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+.topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.42rem 0.75rem; border-radius: 0.55rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.container { max-width: 780px; margin: 0 auto; padding: 1.25rem 1rem 3.5rem; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 60; transition: width 0.08s linear; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.9rem; padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  padding: 0.16rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.muted { color: var(--muted); }
+/* Article typography */
+article h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.4rem 0 0.8rem; }
+article h2 { font-size: 1.22rem; margin: 2rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 1.04rem; margin: 1.35rem 0 0.5rem; }
+article p { margin: 0.75rem 0; }
+article ul, article ol { padding-left: 1.35rem; margin: 0.65rem 0; }
+article li { margin: 0.35rem 0; }
+article blockquote {
+  margin: 1rem 0; padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2); border-radius: 0 0.6rem 0.6rem 0;
+  font-size: 0.93rem;
+}
+article blockquote p { margin: 0.35rem 0; }
+article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em; padding: 0.12rem 0.35rem; border-radius: 0.35rem;
+  background: var(--surface-2);
+}
+article pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.95rem 1.05rem; border-radius: 0.7rem; overflow-x: auto;
+  font-size: 0.84rem; line-height: 1.55;
+}
+article pre code { background: transparent; padding: 0; color: inherit; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+article table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+article th, article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+article th { background: var(--surface-2); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; }
+@media (max-width: 600px) {
+  article h1 { font-size: 1.35rem; }
+  .container { padding: 1rem 0.85rem 3rem; }
+}
+
+/* ncp-nav-css:start */
+.ncp-topbar {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.85rem;
+}
+.ncp-topbar-inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+}
+.ncp-brand {
+  flex: 0 0 auto; font-weight: 800; font-size: 0.88rem; color: var(--text);
+  text-decoration: none; display: inline-flex; align-items: center; gap: 0.42rem;
+  white-space: nowrap;
+}
+.ncp-brand:hover { text-decoration: none; }
+.ncp-brand-dot {
+  width: 9px; height: 9px; border-radius: 999px; background: var(--accent); display: inline-block;
+}
+.ncp-nav {
+  display: flex; align-items: center; gap: 0.25rem;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 0.1rem 0;
+}
+.ncp-nav::-webkit-scrollbar { display: none; }
+.ncp-nav-link {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.62rem; border-radius: 0.5rem;
+  font-size: 0.8rem; font-weight: 600; color: var(--muted);
+  border: 1px solid transparent; text-decoration: none; line-height: 1.25;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.ncp-nav-link:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.ncp-nav-link.is-active {
+  color: var(--accent-strong, var(--accent));
+  background: var(--accent-soft, rgba(118, 185, 0, 0.14));
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.ncp-theme-btn {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.6rem; border-radius: 0.5rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.78rem; font-weight: 600; cursor: pointer; line-height: 1.25;
+}
+.ncp-theme-btn:hover { border-color: var(--accent); }
+@media (max-width: 640px) {
+  .ncp-topbar-inner { flex-wrap: wrap; gap: 0.4rem; }
+  .ncp-nav { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 0.35rem; }
+}
+/* ncp-nav-css:end */</style>
+  
+<script>
+(function() {
+  const saved = localStorage.getItem('ncp-theme');
+  const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && preferDark)) {
+    document.documentElement.classList.add('dark');
+  }
+  window.toggleTheme = function() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ 亮色' : '🌙 暗黑';
+    const bar = document.getElementById('read-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      }, { passive: true });
+    }
+  });
+})();
+</script>
+
+  
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {
+    delimiters: [
+      {left: '$$', right: '$$', display: true},
+      {left: '$', right: '$', display: false}
+    ],
+    throwOnError: false
+  });"></script>
+
+</head>
+<body>
+  <div id="read-progress" class="progress-bar"></div>
+  <header class="ncp-topbar" data-ncp-nav="v1">
+    <div class="ncp-topbar-inner">
+      <a class="ncp-brand" href="../index.html"><span class="ncp-brand-dot"></span>NCP-GENL 学习站</a>
+      <nav class="ncp-nav" aria-label="主导航">
+        <a class="ncp-nav-link" data-nav="home" href="../index.html">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="../tutorials/ch01-03-neural-networks-backprop.html">教程</a><a class="ncp-nav-link is-active" data-nav="slides" href="../slides/ch01-03.html" aria-current="page">PPT</a><a class="ncp-nav-link" data-nav="flashcards" href="../flashcards/ch01-03.html">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="../lessons/index.html">图解</a><a class="ncp-nav-link" data-nav="glossary" href="../glossary.html">术语表</a>
+      </nav>
+      <button id="theme-btn" class="ncp-theme-btn" type="button" onclick="toggleTheme()">🌙 暗黑</button>
+    </div>
+  </header>
+  
+    <!-- ncp-deploy-marker: DAILY-CH01-03-20270101 -->
+    
+    <style>
+      .deck-wrap { max-width: 820px; margin: 0 auto; padding: 1rem 0.9rem 2rem; }
+      .slide { display: none; animation: fadeIn 0.22s ease; }
+      .slide.active { display: block; }
+      .slide-inner { min-height: 62vh; display: flex; flex-direction: column; justify-content: space-between; padding: 1.4rem 1.35rem; }
+      .slide-list { padding-left: 1.25rem; margin: 0.4rem 0 auto; font-size: 0.98rem; }
+      .slide-list li { margin: 0.65rem 0; }
+      .slide-foot { margin-top: 1.2rem; padding-top: 0.7rem; border-top: 1px solid var(--border); font-size: 0.8rem; }
+      .deck-controls { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.9rem; }
+      .dots { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
+      .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--border); border: none; cursor: pointer; padding: 0; }
+      .dot.active { background: var(--accent); width: 22px; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+    
+    <main class="deck-wrap" id="deck">
+      
+        <section class="slide active" data-idx="0">
+          <div class="slide-inner card">
+            <span class="pill">第 1 章 · 第 3 节 每日总结 PPT</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">为什么具身大模型微调会突然爆出 NaN？</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">前向传播 · 激活函数 · 反向传播 · AdamW 优化器 · 迁移学习（具身智能主线）</p>
+            <ul class="slide-list"><li><strong>热点倒挖</strong>：微调 VLA 具身模型时常遇 Loss 卡死不动或爆 <code>NaN</code> → 底层考激活、梯度流与优化器</li><li><strong>增量公式</strong>：现代深度学习 = 1.1/1.2 线性拟合与评估 + [非线性激活 + 反向传播 + AdamW + 迁移学习]</li><li><strong>考纲覆盖</strong>：NCA 核心 ML 1.4/1.5、数据分析 2.2 → 直通 NCP D01 / D05 / D07 显存与微调</li></ul>
+            <div class="slide-foot muted">左右滑动或点击下方按钮翻页 · 1 / 7</div>
+          </div>
+        </section>
+        
+        <section class="slide " data-idx="1">
+          <div class="slide-inner card">
+            <span class="pill">01 · 前向传播（Forward Propagation）</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">没有非线性激活，100 层依然等价于 1 层线性！</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">人工神经元 z = Wx + b · 多层感知机（MLP） · $W_2(W_1 x) = (W_2 W_1)x$</p>
+            <ul class="slide-list"><li><strong>矩阵结合律瓶颈</strong>：去掉非线性激活，任意深度的纯线性堆叠都能合并为单个矩阵 $W_{\text{eff}} x$</li><li><strong>无法表达弯曲边界</strong>：机械臂需组合摄像头像素与腕部力矩判断“绕行还是急停”，必须靠非线性折弯空间</li><li><strong>前向缓存伏笔</strong>：框架会在前向传播中缓存各层激活值 $a_l, z_l$ 供反向复用（第 5 章 D07 显存大头！）</li></ul>
+            <div class="slide-foot muted">2 / 7</div>
+          </div>
+        </section>
+        
+        <section class="slide " data-idx="2">
+          <div class="slide-inner card">
+            <span class="pill">02 · 五大激活函数与输出归一化</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">Sigmoid / Tanh → ReLU → GELU / SiLU & Softmax</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">从导数饱和与 Dying ReLU 一路演化到现代大模型标准组件</p>
+            <ul class="slide-list"><li><strong>Sigmoid / Tanh</strong>：两端饱和，Sigmoid 导数上限仅 <code>0.25</code> → 深层连乘极易梯度消失</li><li><strong>ReLU</strong> $= \max(0, z)$：正半轴恒定斜率 <code>1</code>，但负区总输入 $\le 0$ 会引发永久停更的 <strong>Dying ReLU</strong></li><li><strong>GELU 与 SiLU（Swish）</strong>：平滑可导且负区微弱非零；<strong>BERT/GPT</strong> 用 GELU，<strong>Llama/Nemotron SwiGLU</strong> 用 SiLU</li><li><strong>稳定 Softmax</strong>：$\frac{e^{z_i - m}}{\sum_j e^{z_j - m}}$（$m=\max z_j$）把 Logits 转合法概率，防 <code>exp(2000)=inf</code> 报 <code>NaN</code></li></ul>
+            <div class="slide-foot muted">3 / 7</div>
+          </div>
+        </section>
+        
+        <section class="slide " data-idx="3">
+          <div class="slide-inner card">
+            <span class="pill">03 · 反向传播（Backpropagation）与链式法则</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">从末端误差逐层“追责”：10 层 Sigmoid 连乘缩成 9.54e-7</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">$\frac{\partial L}{\partial w_1} = \frac{\partial L}{\partial \hat{y}} \cdot \frac{\partial \hat{y}}{\partial a_1} \cdot \frac{\partial a_1}{\partial z_1} \cdot \frac{\partial z_1}{\partial w_1}$</p>
+            <ul class="slide-list"><li><strong>梯度消失</strong>：10 层 Sigmoid 最乐观导数连乘 $0.25^{10} \approx \mathbf{9.54 \times 10^{-7}}$，浅层权重彻底卡死</li><li><strong>梯度爆炸</strong>：若每层因子 <code>1.5</code>，10 层连乘涨至 $1.5^{10} \approx \mathbf{57.67}$，单步更新甩飞参数出 <code>NaN</code></li><li><strong>四件标准武器</strong>：① ReLU/GELU/SiLU ② <strong>残差连接</strong>（+1 梯度高速路）③ LayerNorm/RMSNorm ④ <strong>梯度裁剪</strong></li></ul>
+            <div class="slide-foot muted">4 / 7</div>
+          </div>
+        </section>
+        
+        <section class="slide " data-idx="4">
+          <div class="slide-inner card">
+            <span class="pill">04 · 微型网络手算走查（夹持力回归）</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">学习率 $\eta=0.1$ 过冲翻车 vs. $\eta=0.01$ 稳步收敛</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">输入 $x=2, y=10\text{ N}, w_1=0.5, w_2=2.0$，隐藏层 ReLU，$L=\frac{1}{2}(\hat{y}-y)^2$</p>
+            <ul class="slide-list"><li><strong>前向</strong>：$z_1=1.0 \to a_1=1.0 \to \hat{y}=2.0\text{ N} \to L=\mathbf{32.0}$</li><li><strong>反向</strong>：$\frac{\partial L}{\partial \hat{y}}=-8, \frac{\partial L}{\partial w_2}=-8, \frac{\partial L}{\partial w_1}=-32$</li><li><strong>错误步长（$\eta=0.1$）</strong>：$w_1'=3.70, w_2'=2.80 \Rightarrow \hat{y}'=20.72\text{ N}$，$L$ 反升至 <strong>57.46</strong>！</li><li><strong>稳健步长（$\eta=0.01$）</strong>：首步 $L=\mathbf{21.71}$，连跑 5 步 $\hat{y} \to 8.14\text{ N}, L \to \mathbf{1.73}$</li></ul>
+            <div class="slide-foot muted">5 / 7</div>
+          </div>
+        </section>
+        
+        <section class="slide " data-idx="5">
+          <div class="slide-inner card">
+            <span class="pill">05 · 优化器演化与迁移学习</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">为什么标配是 AdamW + 冻结预训练底座？</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">Adam = Momentum($m_t$) + RMSProp($v_t$) + 偏差修正 · AdamW 再解耦权重衰减</p>
+            <ul class="slide-list"><li><strong>Adam+L2 隐患</strong>：$\lambda w$ 塞进梯度后被 $\sqrt{\hat{v}_t}$ 除掉扭曲衰减（纯衰减测试首步误缩 <code>0.10</code> 而非 <code>0.01</code>）</li><li><strong>AdamW</strong>：$w_t = (1-\eta\lambda)w_{t-1} - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}$；FP32 状态 <code>m,v</code> 占 <strong>8 bytes/param</strong></li><li><strong>迁移学习（Feature Extraction）</strong>：小样本冻结底座（<code>requires_grad=False</code>），只训输出头防过拟合</li><li><strong>Fine-Tuning 与灾难性遗忘</strong>：解冻须用小 <code>10–100×</code> 的学习率，衔接第 6 章 LoRA</li></ul>
+            <div class="slide-foot muted">6 / 7</div>
+          </div>
+        </section>
+        
+        <section class="slide " data-idx="6">
+          <div class="slide-inner card">
+            <span class="pill">06 · 考场秒杀雷达 & 下一步行动</span>
+            <h1 style="font-size:1.45rem;margin:0.7rem 0 0.35rem;line-height:1.3;">4 条直通 NCA / NCP 考场的决策铁律</h1>
+            <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">衔接第 4 章 Transformer、第 5 章 D07 显存与第 6 章 D05 LoRA</p>
+            <ul class="slide-list"><li>① 无激活多层线性等价单层；BERT/GPT 用 <strong>GELU</strong>，Llama/Nemotron 用 <strong>SiLU</strong>，多分类用稳定 <strong>Softmax</strong></li><li>② Loss 爆 <code>NaN</code> → <strong>梯度裁剪 + 降学习率 + Norm</strong>；学不动 → <strong>平滑激活 + 残差连接 + Norm</strong></li><li>③ 大模型微调优化器锁定 <strong>AdamW</strong>（解耦权重衰减 + 注意 8 B/param FP32 优化器显存）</li><li>④ <strong>今日行动</strong>：在 Linear 提交 1.3 主测 + <code>LR-0001/0002</code> 间隔抽查 + 费曼复述 → 解锁 <strong>1.4 文本与 RAPIDS</strong>！</li></ul>
+            <div class="slide-foot muted">7 / 7 · 完成！</div>
+          </div>
+        </section>
+        
+      <div class="deck-controls">
+        <button class="btn" onclick="moveSlide(-1)">← 上一页</button>
+        <div class="dots" id="dots"><button class="dot active" onclick="goSlide(0)" aria-label="Slide 1"></button><button class="dot " onclick="goSlide(1)" aria-label="Slide 2"></button><button class="dot " onclick="goSlide(2)" aria-label="Slide 3"></button><button class="dot " onclick="goSlide(3)" aria-label="Slide 4"></button><button class="dot " onclick="goSlide(4)" aria-label="Slide 5"></button><button class="dot " onclick="goSlide(5)" aria-label="Slide 6"></button><button class="dot " onclick="goSlide(6)" aria-label="Slide 7"></button></div>
+        <button class="btn btn-primary" onclick="moveSlide(1)">下一页 →</button>
+      </div>
+    </main>
+    <script>
+      let cur = 0;
+      const slides = [...document.querySelectorAll('.slide')];
+      const dots = [...document.querySelectorAll('.dot')];
+      function goSlide(n) {
+        cur = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+        dots.forEach((d, i) => d.classList.toggle('active', i === cur));
+      }
+      function moveSlide(delta) { goSlide(cur + delta); }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === ' ') moveSlide(1);
+        if (e.key === 'ArrowLeft') moveSlide(-1);
+      });
+      let tx = 0;
+      const deck = document.getElementById('deck');
+      deck.addEventListener('touchstart', e => { tx = e.changedTouches[0].screenX; }, { passive: true });
+      deck.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].screenX - tx;
+        if (dx < -45) moveSlide(1);
+        if (dx > 45) moveSlide(-1);
+      }, { passive: true });
+    </script>
+    
+</body>
+</html>

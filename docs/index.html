@@ -203,24 +203,25 @@ article th { background: var(--surface-2); font-weight: 700; }
     <div class="ncp-topbar-inner">
       <a class="ncp-brand" href="index.html"><span class="ncp-brand-dot"></span>NCP-GENL 学习站</a>
       <nav class="ncp-nav" aria-label="主导航">
-        <a class="ncp-nav-link is-active" data-nav="home" href="index.html" aria-current="page">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="tutorials/ch01-02-model-validation-metrics.html">教程</a><a class="ncp-nav-link" data-nav="slides" href="slides/ch01-02.html">PPT</a><a class="ncp-nav-link" data-nav="flashcards" href="flashcards/ch01-02.html">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="lessons/index.html">图解</a><a class="ncp-nav-link" data-nav="glossary" href="glossary.html">术语表</a>
+        <a class="ncp-nav-link is-active" data-nav="home" href="index.html" aria-current="page">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="tutorials/ch01-03-neural-networks-backprop.html">教程</a><a class="ncp-nav-link" data-nav="slides" href="slides/ch01-03.html">PPT</a><a class="ncp-nav-link" data-nav="flashcards" href="flashcards/ch01-03.html">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="lessons/index.html">图解</a><a class="ncp-nav-link" data-nav="glossary" href="glossary.html">术语表</a>
       </nav>
       <button id="theme-btn" class="ncp-theme-btn" type="button" onclick="toggleTheme()">🌙 暗黑</button>
     </div>
   </header>
   
+    <!-- ncp-deploy-marker: DAILY-CH01-03-20270101 -->
     <main class="container">
       <section class="card" style="margin-bottom:1.25rem;border-color:var(--accent);">
-        <span class="pill">今日学习焦点 · Chapter 1.2</span>
-        <h1 style="font-size:1.45rem;margin:0.6rem 0 0.4rem;">交叉验证与统计评估指标体系</h1>
+        <span class="pill">今日学习焦点 · Chapter 1.3</span>
+        <h1 style="font-size:1.45rem;margin:0.6rem 0 0.4rem;">前向传播、激活函数、反向传播与 AdamW</h1>
         <p class="muted" style="font-size:0.9rem;margin:0 0 1rem;">
-          具身智能机械臂碰撞预警与夹持力预测主线 · 覆盖 NCA 1.5 / 2.2，直通 NCP D06 评估与 D10 安全护栏。
+          具身智能 VLA 与机械臂控制主线 · 覆盖 NCA 1.4 / 1.5，直通 NCP D01（Transformer）、D05（LoRA）与 D07（显存账本）。
         </p>
         <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
-          <a class="btn btn-primary" href="tutorials/ch01-02-model-validation-metrics.html">📖 今日教程 HTML</a>
-          <a class="btn" href="slides/ch01-02.html">📊 滑动总结 PPT</a>
-          <a class="btn" href="flashcards/ch01-02.html">🃏 翻页闪卡 (5张)</a>
-          <a class="btn btn-primary" href="lessons/0001-roc-auc-vs-pr-auc.html">🔍 3 卡纯 SVG 图解（ROC vs PR）</a>
+          <a class="btn btn-primary" href="tutorials/ch01-03-neural-networks-backprop.html">📖 今日教程 HTML</a>
+          <a class="btn" href="slides/ch01-03.html">📊 滑动总结 PPT</a>
+          <a class="btn" href="flashcards/ch01-03.html">🃏 翻页闪卡 (5张)</a>
+          <a class="btn" href="lessons/0001-roc-auc-vs-pr-auc.html">🔍 3 卡纯 SVG 图解（ROC vs PR）</a>
           <a class="btn" href="glossary.html">📚 双语术语表</a>
         </div>
       </section>
@@ -236,6 +237,12 @@ article th { background: var(--surface-2); font-weight: 700; }
         <a class="card" href="tutorials/ch01-02-model-validation-metrics.html" style="display:block;">
           <span class="pill">Section 1.2</span>
           <h3 style="margin:0.55rem 0 0.3rem;font-size:1rem;color:var(--text);">第 1 章 · 第 2 节：为什么“99% 准确率”的机器人依然会撞毁？——交叉验证与统计评估指标体系</h3>
+          <span class="muted" style="font-size:0.82rem;">点击免登录阅读（支持 KaTeX 公式 & 暗黑模式） →</span>
+        </a>
+        
+        <a class="card" href="tutorials/ch01-03-neural-networks-backprop.html" style="display:block;">
+          <span class="pill">Section 1.3</span>
+          <h3 style="margin:0.55rem 0 0.3rem;font-size:1rem;color:var(--text);">第 1 章 · 第 3 节：为什么具身大模型微调会突然爆出 NaN？——前向传播、激活函数、反向传播与 AdamW 优化器</h3>
           <span class="muted" style="font-size:0.82rem;">点击免登录阅读（支持 KaTeX 公式 & 暗黑模式） →</span>
         </a>
         </div>
