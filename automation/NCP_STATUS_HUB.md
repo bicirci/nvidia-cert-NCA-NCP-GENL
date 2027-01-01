@@ -3,13 +3,13 @@
 > 极简只读学习看板（由 Antigravity 单向覆写）；异步指令与执行回执已切换至 Linear（`GEM` / `NCP-GENL Sync` / `ncp-cmd`）。
 
 ## METADATA
-- `last_updated`: 2027-01-01 06:31 (Asia/Shanghai)
-- `current_chapter`: 1.2（交叉验证与评估指标）
-- `completion_pct`: 4%（已过 1.1 / `LR-0001`）
+- `last_updated`: 2027-01-01 11:37 (Asia/Shanghai)
+- `current_chapter`: 1.2（已过关，待 06:30 解锁 1.3）
+- `completion_pct`: 8%（已过 1.1/1.2 · LR-0001/0002）
 - `week_milestone_target / actual`: W1 ≥50% / 第1章后摸底
 - `latest_preporato_score`: 待第1章完结首测
-- `weak_topics`: 缩放防泄露；ROC vs PR（3卡纯SVG已上线）
-- `review_note`: 晨间温和提醒：1.2 尚未过关，暂不跳章。建议先花 3–5 分钟回顾 5 张闪卡与 3 卡 ROC vs PR 图解，再在 Linear 提交 Q1–Q3（标签 `ncp-cmd`）解锁 1.3。
+- `weak_topics`: L1归零vsL2；正负类定义；R²仅回归；RMSE放大极值
+- `review_note`: GEM-4 已落盘：Q1对/Q2错(L2→L1)/Q3费曼3细纠。Ch 1.2 过关，明日 06:30 预生成 1.3；今晚重温 L1 与 RMSE 陷阱。
 - `command_channel`: Linear `GEM` / `NCP-GENL Sync`
 
 ## TODAY_LINKS
@@ -28,7 +28,7 @@
 4. **PR-AUC vs ROC-AUC**：单阈值+[TN稀释ROC]→用PR-AUC。场景：0.3%故障。陷阱：勿单看ROC。
 5. **RMSE与R²**：MAE+[掩盖过冲]→RMSE重罚，R²比均值。场景：4N碎玻璃。陷阱：测试R²可负。
 
-## ACTIVE_QUIZ
+## ACTIVE_QUIZ（已批改 · GEM-4：Q1对 / Q2错C→B / Q3细纠3处）
 **Q1（1.2 主测）**：碰撞预警 2,000 样本（97%正常、3%碰撞），禁漏报且稳比较超参。最优？
 - A. 单次留出法切验证集，以准确率为主指标筛选模型。
 - B. 随机 K 折交叉验证，以精确率为主指标降低误报。
