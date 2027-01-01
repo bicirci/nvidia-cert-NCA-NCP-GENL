@@ -26,12 +26,13 @@
       "Blocked": null
     }
   },
-  "current_chapter": "1.2",
-  "current_chapter_passed": true,
-  "next_chapter": "1.3",
-  "completion_pct": 8,
+  "current_chapter": "1.3",
+  "current_chapter_passed": false,
+  "next_chapter": "1.4",
+  "completion_pct": 12,
   "latest_preporato_score": null,
   "pptx_backup_links": {
-    "1.2": "https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view"
+    "1.2": "https://drive.google.com/file/d/14sy5Gy-uhno0LPKO8PpppKu9ac0Tb3LU/view",
+    "1.3": "https://drive.google.com/file/d/1EArZVYsZjryjaNoV1YCF8X57u26Dw-Kq/view"
   }
 }

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 1.3 翻页闪卡 · NCP-GENL 备考</title>
+  <style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #76b900;
+  --accent-strong: #5a8f00;
+  --accent-soft: rgba(118, 185, 0, 0.12);
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+}
+html.dark {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1f2937;
+  --accent: #8cd600;
+  --accent-strong: #a3e635;
+  --accent-soft: rgba(140, 214, 0, 0.14);
+  --code-bg: #020617;
+  --code-text: #e2e8f0;
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-strong); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.7rem 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.topbar-brand { font-weight: 700; font-size: 0.95rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+.topbar-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); display: inline-block; }
+.topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.42rem 0.75rem; border-radius: 0.55rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); }
+.container { max-width: 780px; margin: 0 auto; padding: 1.25rem 1rem 3.5rem; }
+.progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0%; z-index: 60; transition: width 0.08s linear; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0.9rem; padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; font-weight: 700;
+  padding: 0.16rem 0.55rem; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.muted { color: var(--muted); }
+/* Article typography */
+article h1 { font-size: 1.55rem; line-height: 1.3; margin: 0.4rem 0 0.8rem; }
+article h2 { font-size: 1.22rem; margin: 2rem 0 0.7rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+article h3 { font-size: 1.04rem; margin: 1.35rem 0 0.5rem; }
+article p { margin: 0.75rem 0; }
+article ul, article ol { padding-left: 1.35rem; margin: 0.65rem 0; }
+article li { margin: 0.35rem 0; }
+article blockquote {
+  margin: 1rem 0; padding: 0.8rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2); border-radius: 0 0.6rem 0.6rem 0;
+  font-size: 0.93rem;
+}
+article blockquote p { margin: 0.35rem 0; }
+article code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em; padding: 0.12rem 0.35rem; border-radius: 0.35rem;
+  background: var(--surface-2);
+}
+article pre {
+  background: var(--code-bg); color: var(--code-text);
+  padding: 0.95rem 1.05rem; border-radius: 0.7rem; overflow-x: auto;
+  font-size: 0.84rem; line-height: 1.55;
+}
+article pre code { background: transparent; padding: 0; color: inherit; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+article table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+article th, article td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+article th { background: var(--surface-2); font-weight: 700; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.35rem 0; }
+@media (max-width: 600px) {
+  article h1 { font-size: 1.35rem; }
+  .container { padding: 1rem 0.85rem 3rem; }
+}
+
+/* ncp-nav-css:start */
+.ncp-topbar {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.85rem;
+}
+.ncp-topbar-inner {
+  max-width: 960px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+}
+.ncp-brand {
+  flex: 0 0 auto; font-weight: 800; font-size: 0.88rem; color: var(--text);
+  text-decoration: none; display: inline-flex; align-items: center; gap: 0.42rem;
+  white-space: nowrap;
+}
+.ncp-brand:hover { text-decoration: none; }
+.ncp-brand-dot {
+  width: 9px; height: 9px; border-radius: 999px; background: var(--accent); display: inline-block;
+}
+.ncp-nav {
+  display: flex; align-items: center; gap: 0.25rem;
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 0.1rem 0;
+}
+.ncp-nav::-webkit-scrollbar { display: none; }
+.ncp-nav-link {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.62rem; border-radius: 0.5rem;
+  font-size: 0.8rem; font-weight: 600; color: var(--muted);
+  border: 1px solid transparent; text-decoration: none; line-height: 1.25;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.ncp-nav-link:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.ncp-nav-link.is-active {
+  color: var(--accent-strong, var(--accent));
+  background: var(--accent-soft, rgba(118, 185, 0, 0.14));
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.ncp-theme-btn {
+  flex: 0 0 auto; white-space: nowrap;
+  padding: 0.3rem 0.6rem; border-radius: 0.5rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-size: 0.78rem; font-weight: 600; cursor: pointer; line-height: 1.25;
+}
+.ncp-theme-btn:hover { border-color: var(--accent); }
+@media (max-width: 640px) {
+  .ncp-topbar-inner { flex-wrap: wrap; gap: 0.4rem; }
+  .ncp-nav { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 0.35rem; }
+}
+/* ncp-nav-css:end */</style>
+  
+<script>
+(function() {
+  const saved = localStorage.getItem('ncp-theme');
+  const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (saved === 'dark' || (!saved && preferDark)) {
+    document.documentElement.classList.add('dark');
+  }
+  window.toggleTheme = function() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('ncp-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = isDark ? '☀️ 亮色' : '🌙 暗黑';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = document.documentElement.classList.contains('dark') ? '☀️ 亮色' : '🌙 暗黑';
+    const bar = document.getElementById('read-progress');
+    if (bar) {
+      window.addEventListener('scroll', () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = h > 0 ? Math.min(100, (window.scrollY / h) * 100) + '%' : '0%';
+      }, { passive: true });
+    }
+  });
+})();
+</script>
+
+  
+</head>
+<body>
+  <div id="read-progress" class="progress-bar"></div>
+  <header class="ncp-topbar" data-ncp-nav="v1">
+    <div class="ncp-topbar-inner">
+      <a class="ncp-brand" href="../index.html"><span class="ncp-brand-dot"></span>NCP-GENL 学习站</a>
+      <nav class="ncp-nav" aria-label="主导航">
+        <a class="ncp-nav-link" data-nav="home" href="../index.html">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="../tutorials/ch01-03-neural-networks-backprop.html">教程</a><a class="ncp-nav-link" data-nav="slides" href="../slides/ch01-03.html">PPT</a><a class="ncp-nav-link is-active" data-nav="flashcards" href="../flashcards/ch01-03.html" aria-current="page">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="../lessons/index.html">图解</a><a class="ncp-nav-link" data-nav="glossary" href="../glossary.html">术语表</a>
+      </nav>
+      <button id="theme-btn" class="ncp-theme-btn" type="button" onclick="toggleTheme()">🌙 暗黑</button>
+    </div>
+  </header>
+  
+    <!-- ncp-deploy-marker: DAILY-CH01-03-20270101 -->
+    
+    <style>
+      .fc-wrap { max-width: 680px; margin: 0 auto; padding: 1.1rem 0.9rem 2.5rem; }
+      .fc-stage { perspective: 1100px; margin: 1rem 0; }
+      .fc-card {
+        position: relative; width: 100%; min-height: 310px;
+        transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(.2,.8,.2,1);
+        cursor: pointer;
+      }
+      .fc-card.flipped { transform: rotateY(180deg); }
+      .fc-face {
+        position: absolute; inset: 0; backface-visibility: hidden;
+        background: var(--surface); border: 1px solid var(--border); border-radius: 1rem;
+        padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between;
+      }
+      .fc-back { transform: rotateY(180deg); }
+      .fc-block { margin: 0.45rem 0; font-size: 0.92rem; }
+      .fc-trap { background: var(--warn-bg); color: var(--warn-text); padding: 0.55rem 0.75rem; border-radius: 0.55rem; font-size: 0.86rem; font-weight: 600; }
+    </style>
+    
+    <main class="fc-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <span class="pill">Ch 1.3 今日 5 张闪卡</span>
+        <span id="fc-counter" class="muted" style="font-size:0.85rem;">1 / 5</span>
+      </div>
+      <div class="fc-stage">
+        <div id="fc-card" class="fc-card" onclick="flipCard()">
+          <div class="fc-face fc-front">
+            <span class="muted" style="font-size:0.78rem;">正面 · 点击卡片翻转查看增量公式与陷阱</span>
+            <div>
+              <h2 id="fc-term" style="font-size:1.3rem;margin:0 0 0.75rem;line-height:1.35;"></h2>
+              <p id="fc-scene-q" class="muted" style="font-size:0.92rem;margin:0;"></p>
+            </div>
+            <span class="muted" style="font-size:0.78rem;">先在脑中用「老知识 + 旧瓶颈 + 新变化」复述一遍再翻面</span>
+          </div>
+          <div class="fc-face fc-back">
+            <span class="muted" style="font-size:0.78rem;">背面 · 增量公式与考试陷阱</span>
+            <div>
+              <div class="fc-block"><strong>增量公式：</strong><span id="fc-delta"></span></div>
+              <div class="fc-block"><strong>具身场景：</strong><span id="fc-scene"></span></div>
+            </div>
+            <div class="fc-trap">⚠️ 考试陷阱：<span id="fc-trap"></span></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:0.6rem;">
+        <button class="btn" onclick="stepCard(-1)">← 上一张</button>
+        <button class="btn" onclick="flipCard()">🔄 翻转</button>
+        <button class="btn btn-primary" onclick="stepCard(1)">下一张 →</button>
+      </div>
+    </main>
+    <script>
+      const CARDS = [{"term": "非线性激活：ReLU / GELU / SiLU", "delta": "老知识：Sigmoid(上限导数0.25)与多层线性 ｜ 旧瓶颈：无激活退化单层、Sigmoid饱和、ReLU负区永久死掉(Dying ReLU) ｜ 新变化：GELU(BERT/GPT)与SiLU(Llama/Nemotron SwiGLU)平滑可导且负区微弱非零。", "scenario": "深层 VLA 具身模型特征层若保留 Sigmoid，浅层视觉权重将因梯度衰减完全学不动。", "trap": "去掉所有中间激活后，100 层 MLP 仍等价于 1 层线性矩阵 W_eff·x。"}, {"term": "数值稳定 Softmax（Stable Softmax）", "delta": "老知识：原始 Logits 实数得分 ｜ 旧瓶颈：直接算 exp(z) 遇到大数(如2000)会上溢成 inf/NaN ｜ 新变化：先减最大值 m=max(z)，即 exp(z_i - m) / sum(exp(z_j - m))，概率结果不变。", "scenario": "机械臂 3 类动作输出层 {绕行, 轻抓, 急停} 及 Transformer 注意力权重行归一化。", "trap": "PyTorch CrossEntropyLoss 已内置 Log-Softmax，切勿在输入前重复套一层 Softmax！"}, {"term": "反向传播与梯度消失 / 爆炸", "delta": "老知识：单层求导 ｜ 旧瓶颈：多层网络需给深层权重追责，连乘 <1 萎缩、连乘 >1 爆炸 ｜ 新变化：链式法则复用前向缓存激活值；用非饱和激活+残差连接+Norm+梯度裁剪护航。", "scenario": "10 层 Sigmoid 导数连乘缩成 9.54e-7；因子 1.5 连乘 10 层炸至 57.67 报 NaN。", "trap": "前向缓存的中间激活值正是训练阶段显存暴涨主因（第 5 章 Activation Checkpointing）。"}, {"term": "AdamW 优化器（解耦权重衰减）", "delta": "老知识：Momentum(m_t) + RMSProp(v_t) = Adam ｜ 旧瓶颈：Adam+L2 把 λw 塞进梯度后被 √v_t 缩放扭曲 ｜ 新变化：将权重衰减解耦为 (1-ηλ)w，与自适应梯度步分离。", "scenario": "LLM/VLA 预训练与微调标配；纯衰减首步 test(g=0, lr=0.1, wd=0.1) Adam+L2 误缩 0.10，AdamW 准确缩 0.01。", "trap": "FP32 AdamW 状态 m 和 v 额外占用 8 bytes/param 显存（微调大模型不可忽略）。"}, {"term": "迁移学习：特征提取 vs. 微调", "delta": "老知识：从零随机初始化训练 ｜ 旧瓶颈：1,500 条真机轨迹喂不饱亿级参数必严重过拟合 ｜ 新变化：复用预训练底座，小样本冻结底座(requires_grad=False)只训输出头；数据充足再低学习率解冻。", "scenario": "仓库机械臂用 1,500 张真机图适配预训练视觉骨干识别 3 类抓取动作。", "trap": "解冻微调若使用过大学习率会冲掉预训练通用知识，引发灾难性遗忘（Catastrophic Forgetting）。"}];
+      let idx = 0;
+      const cardEl = document.getElementById('fc-card');
+      function renderCard() {
+        cardEl.classList.remove('flipped');
+        const c = CARDS[idx];
+        document.getElementById('fc-counter').textContent = `${idx + 1} / ${CARDS.length}`;
+        document.getElementById('fc-term').textContent = c.term;
+        document.getElementById('fc-scene-q').textContent = '具身微场景思考：' + c.scenario;
+        document.getElementById('fc-delta').textContent = c.delta;
+        document.getElementById('fc-scene').textContent = c.scenario;
+        document.getElementById('fc-trap').textContent = c.trap;
+      }
+      function flipCard() { cardEl.classList.toggle('flipped'); }
+      function stepCard(d) { idx = (idx + d + CARDS.length) % CARDS.length; renderCard(); }
+      renderCard();
+    </script>
+    
+</body>
+</html>

@@ -166,8 +166,7 @@ article th { background: var(--surface-2); font-weight: 700; }
   .ncp-topbar-inner { flex-wrap: wrap; gap: 0.4rem; }
   .ncp-nav { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 0.35rem; }
 }
-/* ncp-nav-css:end */
-</style>
+/* ncp-nav-css:end */</style>
   
 <script>
 (function() {
@@ -215,7 +214,7 @@ article th { background: var(--surface-2); font-weight: 700; }
     <div class="ncp-topbar-inner">
       <a class="ncp-brand" href="index.html"><span class="ncp-brand-dot"></span>NCP-GENL 学习站</a>
       <nav class="ncp-nav" aria-label="主导航">
-        <a class="ncp-nav-link" data-nav="home" href="index.html">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="tutorials/ch01-02-model-validation-metrics.html">教程</a><a class="ncp-nav-link" data-nav="slides" href="slides/ch01-02.html">PPT</a><a class="ncp-nav-link" data-nav="flashcards" href="flashcards/ch01-02.html">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="lessons/index.html">图解</a><a class="ncp-nav-link is-active" data-nav="glossary" href="glossary.html" aria-current="page">术语表</a>
+        <a class="ncp-nav-link" data-nav="home" href="index.html">首页</a><a class="ncp-nav-link" data-nav="tutorials" href="tutorials/ch01-03-neural-networks-backprop.html">教程</a><a class="ncp-nav-link" data-nav="slides" href="slides/ch01-03.html">PPT</a><a class="ncp-nav-link" data-nav="flashcards" href="flashcards/ch01-03.html">闪卡</a><a class="ncp-nav-link" data-nav="lessons" href="lessons/index.html">图解</a><a class="ncp-nav-link is-active" data-nav="glossary" href="glossary.html" aria-current="page">术语表</a>
       </nav>
       <button id="theme-btn" class="ncp-theme-btn" type="button" onclick="toggleTheme()">🌙 暗黑</button>
     </div>
@@ -226,11 +225,11 @@ article th { background: var(--surface-2); font-weight: 700; }
         <input id="g-search" type="search" placeholder="搜索中英文术语（如 Stratified, RobustScaler, F1, R²）..."
           style="width:100%;padding:0.6rem 0.8rem;border-radius:0.55rem;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:0.92rem;" />
       </div>
-      <article id="g-body" class="card"><h1 id="ncancp-genl-canonical-glossary">NCA/NCP-GENL 权威术语表（Canonical Glossary）</h1>
+      <article id="g-body" class="card"><h1>NCA/NCP-GENL 权威术语表（Canonical Glossary）</h1>
 <blockquote>
 <p><strong>规则（源自 <code>/teach</code> 技能）</strong>：术语一旦收录进本表，所有后续 Tutorial、图解与测验<strong>必须严格保持同一中英文定义与口径</strong>，随章节推进持续增补。</p>
 </blockquote>
-<h2 id="1">第 1 章（已引入术语）</h2>
+<h2>第 1 章（已引入术语）</h2>
 <ul>
 <li><strong>Supervised / Unsupervised / Self-Supervised / Reinforcement Learning（监督/无监督/自监督/强化学习）</strong>：按监督信号来源划分的四大学习范式；LLM 预训练属于<strong>自监督学习</strong>（CLM/MLM），SFT 属于监督学习，RLHF/GRPO 属于强化学习。</li>
 <li><strong>Standardization / Z-score（标准化）</strong>：$x&#x27; = \frac{x - \mu}{\sigma}$，用均值 $\mu$ 和标准差 $\sigma$ 把特征转为均值 0、标准差 1 的分布，不设硬上下界，对温和离群值较稳健。</li>
@@ -247,15 +246,23 @@ article th { background: var(--surface-2); font-weight: 700; }
 <li><strong>ROC-AUC vs. PR-AUC（Average Precision, AP）</strong>：ROC 横轴 FPR $= \frac{FP}{FP+TN}$、纵轴 TPR，数学上等价于“随机抽 1 个正例和 1 个负例时模型把正例排在前面的概率”；PR 横轴 Recall、纵轴 Precision（随机基线等于正类占比 $\pi$，并非 0.5）。极端类别不平衡时 $TN$ 庞大易令 ROC-AUC 虚高，须配合 <strong>PR-AUC / AP</strong>。</li>
 <li><strong>Ranking vs. Probability Calibration（排序能力 vs. 概率校准）</strong>：AUC 仅衡量得分的先后排序（对所有预测分同时乘 0.1 或平移不会改变 AUC），不保证输出值等于真实发生概率；上线切分阈值 $\tau$ 前需结合业务误报/漏报代价校准阈值与概率。</li>
 <li><strong>MSE / RMSE / MAE / $R^2$（均方误差 / 均方根误差 / 平均绝对误差 / 决定系数·解释方差比例）</strong>：MSE/RMSE 平方重罚大误差，MAE 对离群值稳健；$R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$ 衡量模型相对“均值基线”解释的方差比例（测试集上可为负）。</li>
+<li><strong>Forward Propagation &amp; MLP（前向传播与多层感知机）</strong>：输入依次经权重矩阵 $W$、偏置 $b$ 与非线性激活函数 $\sigma(Wx+b)$ 流向输出层的过程；若无非线性激活，多层线性叠加仍等价于单层 $W_{\text{eff}}x$。</li>
+<li><strong>Logits &amp; Softmax（未归一化原始得分与 Softmax 归一化）</strong>：Logits 是输出层前的原始实数得分；$\text{Softmax}(z_i) = \frac{e^{z_i - m}}{\sum_j e^{z_j - m}}$（$m=\max_j z_j$）将其转为合法概率分布，减最大值 $m$ 防止 <code>exp</code> 上溢产生 <code>NaN</code>。</li>
+<li><strong>Sigmoid / Tanh / ReLU / Dying ReLU / GELU / SiLU (Swish)</strong>：Sigmoid 导数上限仅 <code>0.25</code>，深层易梯度消失；ReLU $= \max(0, z)$ 缓解正区饱和但可能引发负区永久归零的 <strong>Dying ReLU（神经元死亡）</strong>；GELU $= z\Phi(z)$（BERT/GPT）与 SiLU $= z \cdot \text{Sigmoid}(z)$（Llama/Nemotron SwiGLU）平滑可导且负区微弱非零。</li>
+<li><strong>Backpropagation &amp; Chain Rule（反向传播与链式法则）</strong>：将损失函数梯度沿计算图从输出层反向逐层乘以局部导数分摊至各参数，前向缓存中间激活值供反向复用（训练显存大头）。</li>
+<li><strong>Vanishing / Exploding Gradients（梯度消失 / 梯度爆炸）</strong>：反向连乘多项 <code>&lt;1</code> 局部导数导致底层学不动（用 ReLU/GELU/SiLU、残差连接 Residual Connection、LayerNorm/RMSNorm 缓解）；连乘 <code>&gt;1</code> 导致权重飞散与 <code>NaN</code>（用梯度裁剪 Gradient Clipping、降学习率缓解）。</li>
+<li><strong>Momentum / RMSProp / Adam / AdamW（动量 / 自适应均方根 / Adam / 解耦权重衰减 AdamW）</strong>：Momentum 平滑一阶矩 $m_t$，RMSProp 用二阶矩 $v_t$ 自适应缩放步长，Adam 结合两者并做偏差修正；<strong>AdamW</strong> 将 L2 权重衰减解耦为 $(1 - \eta\lambda)w$，避免被二阶矩扭曲（FP32 优化器状态占 <code>8 bytes/param</code>）。</li>
+<li><strong>Transfer Learning / Feature Extraction / Fine-Tuning / Catastrophic Forgetting（迁移学习 / 特征提取 / 微调 / 灾难性遗忘）</strong>：复用预训练底座表征；小样本时冻结底座只训输出头（Feature Extraction），样本较充足时以低学习率解冻微调（Fine-Tuning），需防范冲掉通用知识的灾难性遗忘。</li>
 </ul>
-<h2 id="nvidia-ncp">核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）</h2>
+<h2>核心 NVIDIA 生态与 NCP 高频术语（随章节持续细化）</h2>
 <ul>
 <li><strong>TTFT / ITL (TPOT)</strong>：Time To First Token（首字延迟，由 Compute-bound 的 Prefill 决定）/ Inter-Token Latency（生成阶段每 token 延迟，由 Memory-bandwidth-bound 的 Decode 决定）。</li>
 <li><strong>PTQ / QAT</strong>：Post-Training Quantization（训练后量化，仅需校准数据）/ Quantization-Aware Training（量化感知训练，插入伪量化节点微调）。</li>
 <li><strong>In-Flight Batching（连续批处理）</strong>：迭代级调度，单条请求生成 EOS 立即释放槽位并插入新请求，消除静态批处理 padding 气泡。</li>
 <li><strong>TP / PP / DP / FSDP / SP / EP</strong>：张量并行（单机 NVLink）/ 流水线并行（跨节点 + 1F1B 降气泡）/ 数据并行 / 全分片数据并行 / 序列并行 / 专家并行（MoE）。</li>
 <li><strong>Nsight Systems (<code>nsys</code>) vs. Nsight Compute (<code>ncu</code>)</strong>：<code>nsys</code> 查系统级时间线（CPU/GPU 空闲、I/O、NCCL 通信）；<code>ncu</code> 查单个 CUDA Kernel 微架构（Roofline、Occupancy、Warp Stall）。</li>
-</ul></article>
+</ul>
+</article>
     </main>
     <script>
       document.getElementById('g-search').addEventListener('input', function(e) {
